@@ -1,5 +1,8 @@
 name: Quality
 
+permissions:
+  contents: read
+
 env:
   EXPO_NO_TELEMETRY: '1'
   EXPO_OFFLINE: '1'
@@ -16,6 +19,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 24

@@ -3,7 +3,7 @@ import { Buffer } from 'node:buffer';
 import console from 'node:console';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import process from 'node:process';
@@ -75,10 +75,8 @@ function main() {
   execFileSync('tar', ['-xf', '-'], { cwd: work, input: archive });
   const configPath = join(work, 'app.json');
   const config = JSON.parse(readFileSync(configPath, 'utf8'));
-  requireCheck(config.expo.android.package === packageId && config.expo.android.versionCode === 23,
-    'Unexpected Android baseline');
-  config.expo.android.versionCode = 24;
-  writeFileSync(configPath, JSON.stringify(config, null, 2) + '\n');
+  requireCheck(config.expo.android.package === packageId && config.expo.android.versionCode === 24
+    && config.expo.version === '0.1.1', 'Unexpected Android candidate');
   run(work, 'npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund', '--prefer-offline']);
   const expo = join(work, 'node_modules/.bin/expo');
   run(work, expo, ['prebuild', '--platform', 'android', '--no-install', '--template', './node_modules/expo/template.tgz']);

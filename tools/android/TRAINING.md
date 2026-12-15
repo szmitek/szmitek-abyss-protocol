@@ -3,9 +3,10 @@
 This adapts the local-only build helper from commit `432ff9d` to the training
 branch. Use a full checkout of the reviewed commit. Only committed sources
 from HEAD enter an isolated temporary copy. The helper disables the Arc
-Review demo and changes versionCode from 23 to 24 in that copy only. It
-does not change the app ID, signing configuration, CI or releases. It refuses
-CI execution. Do not use the public Android Preview upload workflow.
+Review demo and requires the committed Android version 0.1.1 (24).
+It refuses CI execution. This helper uses development signing for local
+experiments only. It cannot certify a release. See the
+[separate release checklist](RELEASE.md).
 
 ## Multi-session simulation
 
