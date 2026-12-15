@@ -1,0 +1,28 @@
+name: Android guided workout smoke test
+on:
+  push:
+    branches: ['test/android-native-67']
+    paths: ['tools/android/native-check.sh']
+permissions:
+  contents: read
+jobs:
+  android:
+    if: github.repository == 'szmitek/szmitek-abyss-protocol' && github.event.repository.private == false && github.ref == 'refs/heads/test/android-native-67'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_NO_DOTENV: '1'
+      EXPO_PUBLIC_ARC_REVIEW_DEMO: '0'
+    steps:
+      - name: Read exact public revision without credentials
+        run: |
+          set -eu
+          git init -q
+          git fetch -q --depth=1 https://github.com/szmitek/szmitek-abyss-protocol.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Build isolated emulator app
+        run: bash tools/android/native-check.sh build 3>&1 > "$RUNNER_TEMP/native-build.log" 2>&1
+      - name: Check guide controls and persistence on a disposable emulator
+        run: bash tools/android/native-check.sh update 3>&1 > "$RUNNER_TEMP/native-update.log" 2>&1
