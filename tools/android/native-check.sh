@@ -202,7 +202,9 @@ def find(pattern, move=False, tap=False):
     for attempt in range(16 if move else 6):
         items = screen()
         for item in items:
-            if re.fullmatch(pattern, item[0]) and (not tap or 85 < (item[1][1]+item[1][3])/2 < 2190):
+            # Only scrolling targets can be hidden by the bottom navigation.
+            # Fixed onboarding actions and tabs are themselves in that region.
+            if re.fullmatch(pattern, item[0]) and (not (tap and move) or 70 < (item[1][1]+item[1][3])/2 < 2180):
                 if tap:
                     touch(item)
                 return item, items
@@ -214,6 +216,8 @@ def find(pattern, move=False, tap=False):
     raise RuntimeError('Expected control missing')
 
 def press(pattern, move=False):
+    if pattern in ('QUESTS', 'STATUS', 'PROGRESS'):
+        pattern += r'(?:[, ].*)?'
     find(pattern, move, True)
 
 def status_xp():
@@ -227,6 +231,7 @@ def progress(total, sets):
     press('PROGRESS')
     _,items = find(str(total) + ' TOTAL XP')
     labels = [it[0] for it in items]
+    mark('Checking workout and set counters')
     assert labels[labels.index('WORKOUTS')-1] == ('1' if total else '0')
     assert labels[labels.index('SETS')-1] == str(sets)
     if total:
@@ -260,8 +265,8 @@ def train():
     progress(0, 0)
     press('QUESTS')
     press('SYNC DAILY READINESS', True)
-    press('ENERGY: STABLE.*')
-    press('SLEEP: GOOD.*')
+    press('ENERGY: STABLE.*', True)
+    press('SLEEP: GOOD.*', True)
     press('SORENESS: NONE.*', True)
     press('SYNC READINESS', True)
     mark('Starting daily quest through the briefing')
@@ -276,7 +281,7 @@ def train():
         items = screen()
         def match(pattern):
             return next((it for it in items if re.fullmatch(pattern, it[0]) and
-                         it[2].get('enabled') != 'false' and 70 < (it[1][1]+it[1][3])/2 < 2310), None)
+                         it[2].get('enabled') != 'false' and 60 < (it[1][1]+it[1][3])/2 < 2360), None)
         skip = match('SKIP RECOVERY')
         timer = match(r'START \d+ SEC TIMER')
         complete = match('SET COMPLETE|COMPLETE QUEST')
@@ -289,6 +294,7 @@ def train():
             assert (complete[0]=='COMPLETE QUEST') == (done+1==count)
             touch(complete)
             done += 1
+            mark('Set control confirmed')
             if done == count:
                 break
         else:
@@ -302,7 +308,8 @@ def train():
     assert reward[0] == report[0]
     total = int(report[0][1:].split()[0])
     assert 0 < total < 200
-    press('RETURN TO SYSTEM', True)
+    press('RETURN TO SYSTEM')
+    mark('Comparing reward with the balance on Status')
     assert status_xp() == total
     mark('Verifying one completed history entry and matching set count')
     row = progress(total, count)
