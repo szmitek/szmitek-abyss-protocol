@@ -1,3 +1,47 @@
+# Draft checkpoint — training, technique and confirmed saves
+
+Stacked on #64 at `996a4a7`. The updated user priority brings technique
+guidance into everyday training alongside reliable local completion.
+
+From **Quests → Begin Quest → Accept Directive** open the active exercise.
+**Play Motion** loops a schematic guide in place. **Stop Preview** and
+**Show …** switch to still poses. With reduced motion or an unknown setting
+the two positions and written instructions remain available. No guide
+control writes sets, pauses the workout, awards XP or starts a workout timer.
+The new diagrams are original SVG geometry, plus the existing squat rig.
+There are no new assets, packages or network calls.
+
+The generator uses Player ID, date and training history. For the reference
+beginner (general fitness, 20 minutes, four days/week, no equipment, clear
+baseline, normal readiness, local-1788782400000 on 2026-09-07), all six
+exercises have the controls. They are hip circles, bodyweight squat, wall
+push-up, crunch, glute bridge and wall slide. With a previous workout the
+second fixture uses torso twist, reverse lunge, hollow tuck, donkey kick,
+wall push-up and wall slide. Ten distinct exercises have interactive
+instructions. Across all 94 exercises, 31 have some motion guide. Other
+plans can still contain exercises with written cues only.
+
+The last set now asks for feedback before confirmation. The reward screen
+waits for a validated snapshot to be written and read back before reporting
+a device save. A lost acknowledgement succeeds only on exact byte equality.
+Retry reuses the current snapshot and is guarded against rapid taps. Returning
+to the foreground retries an unconfirmed completion. Keep the app open until
+confirmation. A persistent storage failure requires resolving the write error
+before leaving the report. Process death before a successful write can restore
+only the previous checkpoint. No saved data format or storage key changes.
+
+Local verification passed 325 tests, typecheck and lint. A temporary React
+renderer ran the App, store, workout UI and repository with synthetic data,
+simulated native controls, clock and in-memory storage. It resumed after one
+set and reopened after completion and dismissal. Each ten-set run added one
+172 XP entry. Both double-tap retry and foreground recovery retained the
+earlier workout. The two reference plans passed inline playback, still pose,
+reduced-motion and unchanged-session checks. Physical Android, layout,
+performance, signing and in-place update are unverified. See the
+[local Android candidate instructions](../tools/android/TRAINING.md).
+
+---
+
 # Draft checkpoint — best recorded work set
 
 Stacked on #63 at `fdc5339`. Roadmap milestone 7 starts with a read-only

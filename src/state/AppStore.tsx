@@ -76,16 +76,20 @@ export function AppStoreProvider({ children }: PropsWithChildren) {
   const mountedRef = useRef(true);
   const saveSequence = useRef(0);
   const loadSequence = useRef(0);
+  const pendingSave = useRef<number | null>(null);
 
   const persist = useCallback((next: AppSnapshot) => {
     const sequence = ++saveSequence.current;
+    pendingSave.current = sequence;
     dirtyRef.current = true; setSaving(true);
     void snapshotRepository.save(next).then(() => {
       if (!mountedRef.current || sequence !== saveSequence.current) return;
+      pendingSave.current = null;
       dirtyRef.current = false; setSaveError(null); setSaving(false);
     }).catch(() => {
       if (!mountedRef.current || sequence !== saveSequence.current) return;
-      setSaveError('Progress is only in memory. Keep the app open and retry saving.'); setSaving(false);
+      pendingSave.current = null;
+      setSaveError('Save not confirmed. Keep the app open and retry saving.'); setSaving(false);
     });
   }, []);
 
@@ -121,7 +125,10 @@ export function AppStoreProvider({ children }: PropsWithChildren) {
     return () => { mountedRef.current = false; loadSequence.current += 1; };
   }, [reloadStorage]);
 
-  const retrySave = useCallback(() => { if (readyRef.current && !busyRef.current) persist(currentRef.current); }, [persist]);
+  const retrySave = useCallback(() => {
+    if (!readyRef.current || busyRef.current || !dirtyRef.current || pendingSave.current === saveSequence.current) return;
+    persist(currentRef.current);
+  }, [persist]);
 
   const commitPhotoChange = useCallback(async (update: (current: AppSnapshot) => AppSnapshot) => {
     if (!readyRef.current || busyRef.current) throw new Error('Storage is busy. Try again.');
@@ -132,7 +139,7 @@ export function AppStoreProvider({ children }: PropsWithChildren) {
       await snapshotRepository.save(next);
       currentRef.current = next; setSnapshot(next); dirtyRef.current = false; setSaveError(null);
     } catch (error) {
-      if (dirtyRef.current) setSaveError('Progress is only in memory. Keep the app open and retry saving.');
+      if (dirtyRef.current) setSaveError('Save not confirmed. Keep the app open and retry saving.');
       throw error;
     } finally { busyRef.current = false; setSaving(false); }
   }, []);
@@ -197,14 +204,16 @@ export function AppStoreProvider({ children }: PropsWithChildren) {
     };
     schedule();
     const subscription = AppState.addEventListener('change', (status) => {
-      if (status === 'active') refreshCalendar(true);
-      else if (currentRef.current.activeWorkout) pauseWorkout(true);
+      if (status === 'active') {
+        refreshCalendar(true);
+        if (currentRef.current.lastCompletion) retrySave();
+      } else if (currentRef.current.activeWorkout) pauseWorkout(true);
     });
     const blur = AppState.addEventListener('blur', () => {
       if (currentRef.current.activeWorkout) pauseWorkout(true);
     });
     return () => { clearTimeout(timer); subscription.remove(); blur.remove(); };
-  }, [commit, pauseWorkout]);
+  }, [commit, pauseWorkout, retrySave]);
 
   const resumeWorkout = useCallback(() => {
     if (!readyRef.current || busyRef.current || AppState.currentState !== 'active') return;
@@ -414,6 +423,7 @@ export function AppStoreProvider({ children }: PropsWithChildren) {
   }, [commit, workoutActionAllowed]);
 
   const dismissCompletion = useCallback(() => {
+    if (dirtyRef.current) return;
     commit((current) => current.lastCompletion ? freshQuest({ ...current, lastCompletion: null }) : current);
   }, [commit]);
 

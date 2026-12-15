@@ -4,6 +4,7 @@ import * as Haptics from 'expo-haptics';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { STAT_KEYS, type CompletionSummary, type StatKey } from '../../domain/types.ts';
+import { useAppStore } from '../../state/AppStore.tsx';
 import { GlowButton } from '../components/GlowButton.tsx';
 import { colors, radius, spacing } from '../theme.ts';
 
@@ -16,6 +17,8 @@ const STAT_CODES: Record<StatKey, string> = {
 };
 
 export function CompletionReportScreen({ report, onContinue }: { report: CompletionSummary; onContinue: () => void }) {
+  const { saving, saveError, retrySave } = useAppStore();
+  const status = saving ? 'SAVING WORKOUT…' : saveError ? 'SAVE NOT CONFIRMED' : 'WORKOUT SAVED ON DEVICE';
   const opacity = useRef(new Animated.Value(0)).current;
   const translateY = useRef(new Animated.Value(18)).current;
   const levelUp = report.levelAfter > report.levelBefore;
@@ -23,12 +26,15 @@ export function CompletionReportScreen({ report, onContinue }: { report: Complet
   const gains = STAT_KEYS.filter((key) => report.attributeXpEarned[key] > 0);
 
   useEffect(() => {
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
     Animated.parallel([
       Animated.timing(opacity, { toValue: 1, duration: 450, useNativeDriver: true }),
       Animated.spring(translateY, { toValue: 0, friction: 8, tension: 55, useNativeDriver: true }),
     ]).start();
   }, [opacity, translateY]);
+
+  useEffect(() => {
+    if (!saving && !saveError) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+  }, [saving, saveError]);
 
   const headline = rankUp ? 'RANK ASCENSION' : levelUp ? 'LEVEL UP' : 'REWARD REPORT';
   return (
@@ -36,7 +42,7 @@ export function CompletionReportScreen({ report, onContinue }: { report: Complet
       <View style={styles.aura} />
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <Animated.View style={[styles.content, { opacity, transform: [{ translateY }] }]}>
-          <Text style={styles.system}>SYSTEM // RECORD UPDATED</Text>
+          <Text accessibilityLiveRegion="polite" style={styles.system}>{status}</Text>
           <Text style={[styles.headline, rankUp && styles.rankHeadline]}>{headline}</Text>
           <Text style={styles.protocol}>{report.planTitle}</Text>
 
@@ -65,7 +71,7 @@ export function CompletionReportScreen({ report, onContinue }: { report: Complet
           </View>
 
           {report.rankTrial && !rankUp ? <Text style={styles.trialNote}>Rank trial recorded. Ascension conditions remain active.</Text> : null}
-          <GlowButton label="RETURN TO SYSTEM" onPress={onContinue} style={styles.button} />
+          <GlowButton label={saving ? 'SAVING…' : saveError ? 'RETRY WORKOUT SAVE' : 'RETURN TO SYSTEM'} disabled={saving} onPress={saveError ? retrySave : onContinue} style={styles.button} />
         </Animated.View>
       </ScrollView>
     </SafeAreaView>
