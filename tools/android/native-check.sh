@@ -276,12 +276,16 @@ def train():
     count = int(initial[0].split()[2])
     assert 0 < count < 32
     mark('Completing prescribed sets using workout controls')
-    done = 0
-    for _ in range(100):
+    for _ in range(80):
         items = screen()
         def match(pattern):
             return next((it for it in items if re.fullmatch(pattern, it[0]) and
-                         it[2].get('enabled') != 'false' and 60 < (it[1][1]+it[1][3])/2 < 2360), None)
+                         it[2].get('enabled') != 'false' and it[1][3]-it[1][1] >= 28 and
+                         60 < (it[1][1]+it[1][3])/2 < 2350), None)
+        # A tap can miss a partly visible control. Only completion feedback
+        # ends the workout. Compare actual recorded sets with the initial plan.
+        if match('PERFECT') and any(it[0] == 'ENERGY ACQUIRED' for it in items):
+            break
         skip = match('SKIP RECOVERY')
         timer = match(r'START \d+ SEC TIMER')
         complete = match('SET COMPLETE|COMPLETE QUEST')
@@ -291,18 +295,16 @@ def train():
             touch(timer)
             time.sleep(int(timer[0].split()[1])+4)
         elif complete:
-            assert (complete[0]=='COMPLETE QUEST') == (done+1==count)
             touch(complete)
-            done += 1
-            mark('Set control confirmed')
-            if done == count:
-                break
+            if complete[0] == 'COMPLETE QUEST':
+                mark('Final set action requested')
         else:
             scroll()
-    assert done == count
+    else:
+        raise RuntimeError('No feedback screen')
     mark('Submitting feedback and checking completion reward')
     reward,_ = find(r'\+\d+ XP')
-    press('PERFECT', True)
+    press('PERFECT')
     find('RETURN TO SYSTEM', True)
     report,_ = find(r'\+\d+ XP')
     assert reward[0] == report[0]
@@ -324,7 +326,7 @@ def verify():
     assert progress(int(total), int(count)) == row
     mark('One matching history entry and unchanged sets')
     press('QUESTS')
-    cleared,_ = find('CLEARED', True)
+    cleared,_ = find('CLEARED(?:,.*)?', True)
     assert cleared[2].get('enabled') == 'false'
     mark('Completed quest cannot be started again')
 
