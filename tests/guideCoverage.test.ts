@@ -73,12 +73,17 @@ test('measure varied daily plans and check restrictions across every weekly sess
   ];
   const dates = ['2026-09-07', '2026-11-18', '2026-12-31', '2027-01-02', '2027-03-28', '2027-05-09'];
   for (const answers of profiles) {
-    let full = 0, total = 0, guided = 0, slots = 0;
+    let full = 0, total = 0, guided = 0, slots = 0, weekly = 0;
     const missing = new Set<string>();
     for (const date of dates) for (const previous of [false, true]) for (const limited of [false, true]) {
       for (let seed = 0; seed < 5; seed++) {
         const excluded = limited ? ['bodyweight-squat', 'wall-pushup', 'crunch', 'arm-circles'] : [];
-        const { plan } = scenario(answers, date, seed, previous, excluded, limited);
+        const { plan, snapshot } = scenario(answers, date, seed, previous, excluded, limited);
+        for (const session of snapshot.weeklyProtocol!.sessions) {
+          assert(session.plan.exercises.length > 0);
+          for (const { exercise } of session.plan.exercises) assert(hasMovementGuide(exercise.id), exercise.id);
+          weekly++;
+        }
         assert.equal(plan.kind, 'training');
         assert(plan.exercises.length > 0);
         total++;
@@ -91,7 +96,10 @@ test('measure varied daily plans and check restrictions across every weekly sess
         if (complete) full++;
       }
     }
-    t.diagnostic(`${answers.goal} · ${answers.availableEquipment.join(',')} · ${full}/${total} full plans · ${guided}/${slots} guided slots · missing ${[...missing].sort().join(',') || 'none'}`);
+    assert.equal(weekly, total * answers.workoutsPerWeek);
+    assert.equal(full, total, [...missing].join(', '));
+    assert.equal(guided, slots);
+    t.diagnostic(`${answers.goal} · ${answers.availableEquipment.join(',')} · ${full}/${total} full plans · ${guided}/${slots} guided slots · ${weekly} guided weekly sessions · missing ${[...missing].sort().join(',') || 'none'}`);
   }
 });
 
@@ -119,4 +127,23 @@ test('no eligible exercises prevents starting without losing the existing histor
   assert.deepEqual(after.profile, snapshot.profile);
   assert.deepEqual(after.history, snapshot.history);
   assert.equal(after.history.length, 1);
+});
+
+test('short starter strength sessions with dumbbells are guided across dates and player IDs', () => {
+  const answers: OnboardingAnswers = { ...starter, goal: 'strength', workoutDuration: 10, workoutsPerWeek: 7,
+    availableEquipment: ['dumbbells'] };
+  const selected = new Set<string>();
+  for (let dayIndex = 1; dayIndex <= 31; dayIndex++) {
+    for (let seed = 0; seed < 10; seed++) {
+      const { plan } = scenario(answers, '2026-10-' + String(dayIndex).padStart(2, '0'), seed);
+      assert.equal(plan.kind, 'training');
+      assert.equal(plan.exercises.length, 4);
+      for (const { exercise } of plan.exercises) {
+        selected.add(exercise.id);
+        assert(hasMovementGuide(exercise.id), exercise.id);
+      }
+    }
+  }
+  assert(selected.has('dumbbell-goblet-squat'));
+  assert(selected.has('dumbbell-floor-press'));
 });

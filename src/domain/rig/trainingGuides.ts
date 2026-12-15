@@ -14,6 +14,7 @@ export const TRAINING_GUIDES = {
   'calf-raise': ['FLAT', 'RISE', 'Stand tall. Use light wall support for balance if needed. Raise both heels together, keeping the balls of your feet down. Pause and lower slowly.'],
   'lateral-lunge': ['STAND', 'LUNGE', 'Step wide to one side. Plant the foot, then sit back into that hip, knee tracking toes. Keep the other leg long. Push back to center and switch sides.'],
   'prone-y-raise': ['REST', 'LIFT', 'Lie face down, arms in a wide Y, thumbs up. Keep your chest down and neck relaxed. Lift both arms a little without shrugging. Pause and lower.'],
+  'chin-tuck': ['RELAX', 'GLIDE', 'Sit or stand tall, shoulders relaxed. Look straight ahead. Glide your head straight back a little, keeping your gaze level and jaw loose. Pause and release gently.'],
   superman: ['REST', 'HOLD', 'Lie face down with arms overhead. Reach long and lift hands and feet just a little. Look down, keep your pelvis grounded and breathe during the hold. Lower gently.'],
   'close-grip-pushup': ['PLANK', 'BEND', 'Set hands just inside shoulder width. Keep your body straight and elbows near your ribs. Lower your chest between your hands, then press up as one unit.'],
   'bicycle-crunch': ['CENTER', 'TURN', 'Lie back with knees over hips. Support your head lightly. Turn one shoulder toward the opposite knee while extending the other leg. Keep your low back down. Return and switch sides.'],
@@ -211,6 +212,21 @@ export function trainingFrame(id: TrainingId, u: number) {
       draw(add(shoulder, side * 22, 25), add(shoulder, 0, 11));
     }
     return frame;
+  }
+
+  if (id === 'chin-tuck') {
+    // Side close-up. A fixed sight line distinguishes retraction from nodding.
+    const shoulder = p(144, 125), head = p(164 - 16 * u, 68);
+    support(p(202, 63), p(257, 63), 2);
+    draw(shoulder, p(151, 101), 15, 'primary');
+    draw(p(151, 101), head, 14, 'primary');
+    draw(head, head, 46);
+    draw(add(head, 11, 16), add(head, 11, 5), 13);
+    draw(add(head, 17, -1), add(head, 24, 4), 6);
+    draw(add(head, 16, -5), add(head, 16, -5), 5, 'surface');
+    draw(shoulder, p(128, 184), 13);
+    draw(p(144, 192), shoulder, 26, 'secondary');
+    return { lines, hip: p(144, 192), shoulder, head };
   }
 
   if (id === 'superman' || id === 'prone-y-raise') {
