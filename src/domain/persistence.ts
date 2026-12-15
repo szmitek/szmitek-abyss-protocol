@@ -27,7 +27,19 @@ export function createSnapshotRepository(storage: SnapshotStorage) {
     load: () => enqueue(async () => decodeSnapshot(await storage.getItem(STORAGE_KEY))),
     save: (snapshot: AppSnapshot) => {
       const serialized = JSON.stringify(snapshot);
-      return enqueue(() => storage.setItem(STORAGE_KEY, serialized));
+      if (!snapshot.lastCompletion) return enqueue(() => storage.setItem(STORAGE_KEY, serialized));
+      // Check the same bytes that a cold launch will read before replacing the last checkpoint.
+      return enqueue(async () => {
+        decodeSnapshot(serialized);
+        try {
+          await storage.setItem(STORAGE_KEY, serialized);
+        } catch (error) {
+          // Some adapters can lose the acknowledgement after committing the write.
+          if (await storage.getItem(STORAGE_KEY) !== serialized) throw error;
+          return;
+        }
+        if (await storage.getItem(STORAGE_KEY) !== serialized) throw new Error('Workout save could not be confirmed.');
+      });
     },
     replace: (snapshot: AppSnapshot) => {
       assertValidSnapshot(snapshot);

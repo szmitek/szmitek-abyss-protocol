@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Image, type ImageSourcePropType, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, AppState, Image, type ImageSourcePropType, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { Exercise } from '../../domain/types.ts';
 import { POSES } from '../../domain/rig/poses.ts';
-import { colors, radius } from '../theme.ts';
+import { watchMotion } from '../../domain/rig/preview.ts';
+import { hasTechnique, TECHNIQUES, type TechniqueId } from '../../domain/rig/technique.ts';
+import { TechniqueFigure } from './TechniqueFigure.tsx';
+import { colors, radius, spacing } from '../theme.ts';
 import { ExerciseMotion } from './ExerciseMotion.tsx';
 
 // Metro requires statically analyzable image literals for assets bundled in the native app.
@@ -67,24 +70,66 @@ const GUIDE_ASSETS: Partial<Record<string, GuideAsset>> = {
 };
 
 export function ExerciseGuide({ exercise, paused = false }: { exercise: Exercise; paused?: boolean }) {
+  const [allowed, setAllowed] = useState(false);
+  useEffect(() => {
+    const motion = watchMotion(() => AccessibilityInfo.isReduceMotionEnabled(), setAllowed);
+    const setting = AccessibilityInfo.addEventListener('reduceMotionChanged', motion.preference);
+    const app = AppState.addEventListener('change', state => motion.foreground(state === 'active'));
+    motion.foreground(AppState.currentState === 'active');
+    return () => {
+      motion.dispose();
+      app.remove();
+      setting.remove();
+    };
+  }, []);
+
   const pose = POSES[exercise.id];
   const guide = GUIDE_ASSETS[exercise.id];
+  if (hasTechnique(exercise.id)) {
+    return <MovementPreview key={exercise.id} id={exercise.id} allowed={allowed && !paused} />;
+  }
+  if (pose) return <ExerciseMotion key={exercise.id} pose={pose} paused={paused || !allowed} />;
+  if (!guide) return <GuideUnavailable exercise={exercise} />;
+  return <FrameGuide key={exercise.id} exercise={exercise} guide={guide} paused={paused || !allowed} />;
+}
+
+function MovementPreview({ id, allowed }: { id: TechniqueId; allowed: boolean }) {
+  const steps = TECHNIQUES[id];
+  const [playing, setPlaying] = useState(false);
+  const [phase, setPhase] = useState<0 | 1>(0);
+  const moving = playing && allowed;
+  useEffect(() => {
+    if (!allowed) setPlaying(false);
+  }, [allowed]);
+
+  return <View>
+    {id === 'bodyweight-squat' ? <ExerciseMotion pose={POSES[id]!} paused={!moving} still={phase} />
+      : <TechniqueFigure id={id} moving={moving} phase={phase} />}
+    <View style={styles.controls}>
+      <Pressable accessibilityRole="button" accessibilityLabel={moving ? 'Stop preview' : `Show ${steps[phase === 0 ? 1 : 0]} position`}
+        onPress={() => {
+          if (moving) setPlaying(false);
+          else setPhase(current => current === 0 ? 1 : 0);
+        }} style={styles.control}>
+        <Text style={styles.controlText}>{moving ? 'STOP PREVIEW' : `SHOW ${steps[phase === 0 ? 1 : 0]}`}</Text>
+      </Pressable>
+      {allowed && !moving ? <Pressable accessibilityRole="button" onPress={() => setPlaying(true)} style={styles.control}>
+        <Text style={styles.controlText}>PLAY MOTION</Text>
+      </Pressable> : null}
+    </View>
+    <Text style={styles.instructions}>{steps[2]}</Text>
+  </View>;
+}
+
+function FrameGuide({ exercise, guide, paused }: { exercise: Exercise; guide: GuideAsset; paused: boolean }) {
   const [cursor, setCursor] = useState(0);
-
   useEffect(() => {
-    setCursor(0);
-  }, [exercise.id]);
-
-  useEffect(() => {
-    if (!guide || paused) return;
+    if (paused) return;
     const timer = setInterval(() => {
       setCursor((current) => (current + 1) % guide.sequence.length);
     }, guide.frameDurationMs);
     return () => clearInterval(timer);
   }, [guide, paused]);
-
-  if (pose) return <ExerciseMotion pose={pose} paused={paused} />;
-  if (!guide) return <GuideUnavailable exercise={exercise} />;
 
   const frame = guide.sequence[cursor % guide.sequence.length] ?? 0;
   const column = frame % guide.columns;
@@ -144,6 +189,11 @@ function GuideUnavailable({ exercise }: { exercise: Exercise }) {
 }
 
 const styles = StyleSheet.create({
+  instructions: { color: colors.text, fontSize: 14, lineHeight: 20, marginTop: spacing.sm },
+  controls: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
+  control: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', padding: spacing.xs,
+    backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.lineStrong, borderRadius: radius.md },
+  controlText: { color: colors.primary, fontWeight: '800', fontSize: 12, textAlign: 'center' },
   root: {
     height: 232,
     overflow: 'hidden',

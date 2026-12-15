@@ -16,7 +16,7 @@ export const POSES: Partial<Record<string, Pose>> = {
     periodMs: 2800,
     keyframes: [
       { angles: { foot: -85, shank: 4, thigh: 2, torso: 6, neckhead: 2, upperArm: 176, foreArm: 178 } },
-      { angles: { foot: -80, shank: 32, thigh: -42, torso: 42, neckhead: 22, upperArm: 88, foreArm: 86 } },
+      { angles: { foot: -85, shank: 32, thigh: -42, torso: 42, neckhead: 22, upperArm: 88, foreArm: 86 } },
     ],
   },
   'tempo-squat': {
