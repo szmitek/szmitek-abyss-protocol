@@ -492,25 +492,58 @@ def export_file():
 def select_file():
     mark('Opening system picker through Select Backup File')
     press('SELECT BACKUP FILE',True)
-    for attempt in range(12):
-        items = [i for i in screen(True) if document_ui(i)]
-        if items:
-            mark('System document picker visible')
-        target = next((i for i in items if 'VAULTTRANSFER' in i[0]),None)
-        if target:
-            touch(target)
-            mark('Selected the local JSON through DocumentsUI')
+    touched = False
+    for attempt in range(18):
+        visible = screen(True)
+        if touched and any(i[2].get('package') == package for i in visible):
+            mark('Android picker returned to candidate after file selection')
             return
-        if attempt in (1,5,9):
+        items = [i for i in visible if document_ui(i)]
+        if not items:
+            if any(i[2].get('package')=='android' for i in visible):
+                mark('System dialog present outside DocumentsUI')
+            time.sleep(1)
+            continue
+        if attempt == 0:
+            mark('System document picker visible')
+        # Some picker layouts require a separate confirmation.
+        confirm = next((i for i in items if i[0] in ('OPEN','SELECT','OK','DONE')
+                        and i[2].get('enabled') == 'true' and
+                        (i[2].get('clickable') == 'true' or 'Button' in i[2].get('class',''))),None)
+        if touched and confirm:
+            mark('Confirming the selected document in DocumentsUI')
+            touch(confirm)
+            time.sleep(1)
+            continue
+        matches = [i for i in items if 'VAULTTRANSFER' in i[0] and i[2].get('enabled') != 'false']
+        # Avoid thumbnail toggles. Prefer actual titles to whole-card accessibility labels.
+        matches.sort(key=lambda i: ('title' not in i[2].get('resource-id',''), len(i[0])))
+        if matches and attempt not in (4,5,11,12):
+            target = matches[0]
+            x,y,r,b = target[1]
+            if attempt in (2,8,14) and target[2].get('focused')=='true':
+                mark('Opening focused backup via Enter')
+                adb('shell','input','keyevent','KEYCODE_ENTER')
+            elif attempt in (3,9,15):
+                mark('Activating local file title via double tap')
+                tx,ty = str((x+r)//2),str((y+b)//2)
+                adb('shell','input','tap',tx,ty,';','input','tap',tx,ty)
+            else:
+                mark('Tapping local backup title in Android picker')
+                touch(target)
+            touched = True
+            time.sleep(1)
+            continue
+        if attempt in (1,4,11):
             drawer = next((i for i in items if i[0] in ('SHOW ROOTS','OPEN NAVIGATION DRAWER','SHOW NAVIGATION DRAWER')),None)
             if drawer:
                 touch(drawer)
-        if attempt in (2,6,10):
+        if attempt in (2,5,12):
             folder = next((i for i in items if i[0]=='DOWNLOADS'),None)
             if folder:
                 touch(folder)
         time.sleep(0.6)
-    raise RuntimeError('Local backup not found')
+    raise RuntimeError('Local picker has not returned a document')
 
 def restore():
     press('RESTORE PLAYER BACKUP')
@@ -574,14 +607,16 @@ launch
 check_ui export
 package=$new
 launch
-check_ui restore
+migration=0
+check_ui restore || migration=1
 echo 'Checking restored candidate after process restart' >&3
 launch
-check_ui verify
+check_ui verify || migration=1
 echo 'Checking original installation after migration and process restart' >&3
 package=$old
 launch
 check_ui verify
 installed
 device shell test -s /sdcard/Download/VaultTransfer.json
+test "$migration" = 0
 echo 'PASS local vault migration, two cold launches, matching history, sets, XP and selection' >&3
