@@ -1,3 +1,21 @@
+# Draft checkpoint — synthetic Arc Review test
+
+Based on APK23 source at `9e34192`. The opt-in demo runs the existing offline
+mock on a synthetic four-week arc after a preview and explicit zero-cost
+confirmation. The personal preview remains read-only. See
+[the test walkthrough](TEXT_REVIEW_DELIVERY.md#local-test-on-a-fictional-arc).
+The build flag defaults to off. No paid benchmark, remote provider, training
+change, persistence migration, version bump or release is part of this draft.
+
+Local verification used Node 24, TypeScript, ESLint, 294 tests and Expo Android
+exports with and without the opt-in flag. A temporary React renderer with
+simulated native controls and an empty synthetic store exercised Progress,
+Arc Review, JSON inspection, withdrawal, double tap, validation failure, expiry
+and exit. Physical Android layout, in-place upgrade and preserved device history
+remain unverified. Keep the installed profile and history intact.
+
+---
+
 # Current checkpoint — strict text Arc Review schema, APK23 source
 
 This package adds the mobile-safe `arcTextSchema.ts` validator, invoked before generating the proposed Arc Review text payload. Unknown nested keys and incomplete fields in records, tests, measurements, statistics, set logs and arc context are rejected rather than silently included in the preview. Synthetic tests cover populated records and negative cases. Android versionCode is advanced to 23 for this client validation change.

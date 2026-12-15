@@ -1,4 +1,41 @@
-# Text Arc Review delivery contract — offline preparation
+# Text Arc Review delivery contract
+
+## Local test on a fictional arc
+
+The test is off by default. To opt in for one local Expo session, run
+`EXPO_PUBLIC_ARC_REVIEW_DEMO=1 npm start -- --offline`. Restart without the flag
+to return to the default interface. No private configuration is required.
+
+1. Open **Progress → Arc Review · Development Mock → Test Analysis · Fictional Data**.
+   This separate route works even with no personal arc. The regular
+   **Inspect Text AI Data · Offline** view stays read-only.
+2. Inspect the June 1–28 sample, expand the exact JSON and compare the SHA-256.
+   The test builds four fictional workouts without receiving an AppStore snapshot.
+   No photo references, credentials, files or previous reports enter the mock.
+3. Check the local provider, screen-only retention and 0 PLN maximum. Agree,
+   withdraw consent and confirm the run button disappears. Agree again and tap
+   **Run Test Once** twice. Expect a single marked test report with four sessions
+   and a change from 16 to 22 recorded wall push-ups across the first and last
+   sessions. This measures session volume. Recovery remains unknown.
+4. Exit and reopen. Expect a different request ID and fresh confirmation.
+   After ten minutes or the UTC month boundary, the earlier quote must fail closed.
+   Training and the saved profile remain independent of this screen.
+
+The in-memory ledger now lives in `src/domain/textDelivery.ts`. Its original
+developer entry point re-exports it. Zero-cap instances accept explicitly free
+mock quotes only. The mobile SHA-256 implementation uses `@noble/hashes` and is
+checked against the Node digest of the canonical preview. Each screen owns one
+operation. Consent can be withdrawn before submission. A synchronous claim and
+a shared promise prevent duplicate execution. Validation still passes through
+`runWeeklyReview` with networking forbidden. Invalid output and uncertain
+outcomes end that operation without retry or disclosure of provider errors.
+
+No result, consent or operation is written to storage or backups. Process loss
+ends the demo and cannot replay it. Durable recovery, authentication and any
+real provider integration remain separate work. The notes below describe the
+original design and earlier checkpoints.
+
+## Original delivery design
 
 Status: design only, 2026-10-09. No cloud adapter, endpoint, account, credential,
 network request or app activation is introduced. This follows the bounded A01 v2

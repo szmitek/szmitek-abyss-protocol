@@ -40,6 +40,10 @@ npm start
 
 Then open a development build on Android or iOS. Expo SDK 57 uses React Native 0.86 and React 19.2.
 
+The [offline Arc Review demo](docs/TEXT_REVIEW_DELIVERY.md#local-test-on-a-fictional-arc)
+is opt-in and uses only fictional workouts. Start with
+`EXPO_PUBLIC_ARC_REVIEW_DEMO=1 npm start -- --offline` to test the consent flow.
+
 Quality checks:
 
 ```bash
