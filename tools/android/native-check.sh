@@ -7,24 +7,41 @@ export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:
 package=app.abyssprotocol.smoketest
 
 if [[ $1 == build ]]; then
-  echo 'Installing locked dependencies' >&3
-  npm ci --ignore-scripts --no-audit --no-fund
-  export NODE_ENV=production
-  echo 'Preparing standalone Android project' >&3
-  node - "$package" <<'JS'
+  for version in 23 24; do
+    if [[ $version == 23 ]]; then
+      echo 'Building isolated APK23 sources from PR 59' >&3
+      source_sha=9e34192a145f57029fa4aa165b13bd82b154ff2e
+    else
+      echo 'Building isolated PR 65 sources with the foot contact fix' >&3
+      source_sha=b7f681f97ce8c903a14e51dfc7b8961edc13660a
+    fi
+    git fetch -q --depth=1 https://github.com/szmitek/szmitek-abyss-protocol.git "$source_sha"
+    test "$(git rev-parse FETCH_HEAD)" = "$source_sha"
+    work=$(mktemp -d "$RUNNER_TEMP/native-$version.XXXXXX")
+    git archive "$source_sha" -- App.tsx app.json assets expo-env.d.ts index.ts package.json package-lock.json src tsconfig.json | tar -x -C "$work"
+    if git cat-file -e "$source_sha:metro.config.mjs" 2>/dev/null; then
+      git show "$source_sha:metro.config.mjs" > "$work/metro.config.mjs"
+    fi
+    pushd "$work"
+    echo 'Installing locked dependencies' >&3
+    npm ci --include=dev --ignore-scripts --no-audit --no-fund
+    export NODE_ENV=production
+    echo 'Preparing standalone Android project' >&3
+    node - "$package" "$version" <<'JS'
 const fs = require('node:fs');
 const app = JSON.parse(fs.readFileSync('app.json'));
+if (app.expo.android.versionCode !== 23 || app.expo.android.package !== 'app.abyssprotocol.mobile') throw Error('Unexpected source');
 app.expo.android.package = process.argv[2];
+app.expo.android.versionCode = Number(process.argv[3]);
 app.expo.android.allowBackup = false;
 fs.writeFileSync('app.json', JSON.stringify(app));
 JS
-  EXPO_OFFLINE=1 node_modules/.bin/expo prebuild --platform android --no-install --template ./node_modules/expo/template.tgz
-  cd android
-  grep -q 'signingConfig signingConfigs.debug' app/build.gradle
-  for version in 23 24; do
-    if [[ $version == 24 ]]; then
-      sed -i -E 's/^([[:space:]]*versionCode )23[[:space:]]*$/\124/' app/build.gradle
-    fi
+    EXPO_OFFLINE=1 node_modules/.bin/expo prebuild --platform android --no-install --template ./node_modules/expo/template.tgz
+    cd android
+    # Use AGP's automatic temporary runner debug signing, not the Expo template store.
+    sed -i '/^    signingConfigs {$/,/^    }$/d' app/build.gradle
+    grep -q 'signingConfig signingConfigs.debug' app/build.gradle
+    if grep -q 'storeFile' app/build.gradle; then exit 1; fi
     grep -Eq "^[[:space:]]*versionCode $version[[:space:]]*$" app/build.gradle
     echo 'Compiling x86_64 candidate' >&3
     if ! ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --max-workers=2 --no-daemon --no-scan > "$RUNNER_TEMP/gradle.log" 2>&1; then
@@ -56,6 +73,8 @@ ZIP
     echo 'Checking unique certificate fingerprint' >&3
     grep -i 'certificate SHA-256 digest:' "$RUNNER_TEMP/certs" | grep -Eio '[0-9a-f]{64}$' | sort -u > "$RUNNER_TEMP/$version.digest"
     test "$(wc -l < "$RUNNER_TEMP/$version.digest")" -eq 1
+    popd
+    unset NODE_ENV
   done
   cmp "$RUNNER_TEMP/23.digest" "$RUNNER_TEMP/24.digest"
   echo 'Two builds verified with matching test certificates' >&3
@@ -118,71 +137,204 @@ boot() {
 boot swiftshader || boot off
 device shell wm dismiss-keyguard
 device shell wm size 1080x2400
-device shell wm density 340
+device shell wm density 300
+device shell svc power stayon true
+device shell settings put system screen_off_timeout 1800000
 
 launch() {
   device shell am force-stop "$package"
   device shell am start -W -n "$package/.MainActivity"
 }
+# Drive only the real app UI. Keep UI text, history and reward amounts off stdout.
 check_ui() {
   python3 - "$1" <<'PY'
 import os, re, subprocess, sys, time, xml.etree.ElementTree as ET
+from pathlib import Path
+
+expected = Path(os.environ['RUNNER_TEMP']) / 'synthetic-check'
+package = 'app.abyssprotocol.smoketest'
+
+def mark(message):
+    os.write(3, (message + '\n').encode())
 
 def adb(*args):
-    return subprocess.check_output(['adb', '-s', 'emulator-5554', *args], timeout=20)
+    return subprocess.check_output(['adb', '-s', 'emulator-5554', *args], timeout=25)
 
-def find(label, tap=False, scroll=False):
-    os.write(3, ('UI checkpoint at script line %d\n' % sys._getframe(1).f_lineno).encode())
-    for _ in range(12):
+def screen():
+    for _ in range(6):
         try:
             adb('shell', 'uiautomator', 'dump', '/sdcard/window.xml')
             root = ET.fromstring(adb('exec-out', 'cat', '/sdcard/window.xml'))
-        except (ET.ParseError, subprocess.CalledProcessError):
-            time.sleep(1)
-            continue
-        for node in root.iter('node'):
-            info = node.attrib
-            if info.get('package') != 'app.abyssprotocol.smoketest':
-                continue
-            fields = [info.get(k, '').upper() for k in ('text', 'content-desc')]
-            if not any(label == s or s.startswith(label + ',') or s.startswith(label + ' ') for s in fields):
-                continue
-            x, y, r, b = map(int, re.findall(r'\d+', info['bounds']))
-            if scroll and (y < 90 or b > 2110):
-                continue
-            if tap:
-                adb('shell', 'input', 'tap', str((x+r)//2), str((y+b)//2))
-                time.sleep(0.6)
-            return info
-        if scroll:
-            adb('shell', 'input', 'swipe', '520', '1770', '520', '700', '480')
-        time.sleep(0.7)
-    os.write(3, ('UI checkpoint failed at script line %d\n' % sys._getframe(1).f_lineno).encode())
-    raise RuntimeError('Expected UI state unavailable')
+            items = []
+            for node in root.iter('node'):
+                a = node.attrib
+                if a.get('package') != package:
+                    continue
+                bounds = list(map(int, re.findall(r'\d+', a['bounds'])))
+                for field in ('text', 'content-desc'):
+                    label = ' '.join(a.get(field, '').upper().split())
+                    if label:
+                        items.append((label, bounds, a))
+            if items:
+                return items
+        except (ET.ParseError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
+            pass
+        time.sleep(1)
+    raise RuntimeError('App UI unavailable')
 
-if sys.argv[1] == 'create':
-    find('BUILD STRENGTH', tap=True)
-    for heading in ['CHOOSE YOUR OBJECTIVE', 'DECLARE CURRENT LEVEL', 'SET MISSION DURATION', 'SET WEEKLY RHYTHM']:
-        find(heading)
-        find('CONTINUE', tap=True)
-    find('AWAKEN SYSTEM', tap=True)
+def touch(item):
+    x,y,r,b = item[1]
+    assert item[2].get('enabled') != 'false'
+    adb('shell', 'input', 'tap', str((x+r)//2), str((y+b)//2))
+    time.sleep(0.65)
+
+def scroll():
+    adb('shell', 'input', 'swipe', '515', '1670', '515', '1050', '650')
+    time.sleep(0.6)
+
+def find(pattern, move=False, tap=False):
+    for attempt in range(16 if move else 6):
+        items = screen()
+        for item in items:
+            if re.fullmatch(pattern, item[0]) and (not tap or 85 < (item[1][1]+item[1][3])/2 < 2190):
+                if tap:
+                    touch(item)
+                return item, items
+        if move:
+            scroll()
+        else:
+            time.sleep(0.5)
+    mark('Missing UI checkpoint at line %d' % sys._getframe(1).f_lineno)
+    raise RuntimeError('Expected control missing')
+
+def press(pattern, move=False):
+    find(pattern, move, True)
+
+def status_xp():
+    press('STATUS')
+    item,_ = find(r'\d+ / \d+ XP', True)
+    current,required = map(int, re.findall(r'\d+',item[0]))
+    assert required == 200 and 0 <= current < required
+    return current
+
+def progress(total, sets):
+    press('PROGRESS')
+    _,items = find(str(total) + ' TOTAL XP')
+    labels = [it[0] for it in items]
+    assert labels[labels.index('WORKOUTS')-1] == ('1' if total else '0')
+    assert labels[labels.index('SETS')-1] == str(sets)
+    if total:
+        row,items = find(r'.*\b\d+ EXERCISES · PERFECT.*', True)
+        assert len([it for it in items if 'EXERCISES · PERFECT' in it[0]]) == 1
+        assert re.search(r'\+' + str(total) + r'(?!\d)', ' '.join(it[0] for it in items))
+        return row[0]
+
+def train():
+    press('BUILD STRENGTH.*')
+    press('CONTINUE')
+    find('DECLARE CURRENT LEVEL')
+    press('CONTINUE')
+    press('10 MIN.*')
+    press('CONTINUE')
+    press('DAILY.*')
+    press('CONTINUE')
+    press('AWAKEN SYSTEM')
+    mark('Checking onboarding and movement baseline')
     find('PAIN DURING MOVEMENT')
-    time.sleep(2)
-else:
+    press('SEAL PLAYER PARAMETERS', True)
+    find('PLAYER CALIBRATION')
+    for _ in range(5):
+        press(r'◇\s*CLEAR.*', True)
+    press('SEAL MOVEMENT BASELINE', True)
+    find('PLAYER PROFILE')
+    press('USE GENERAL PROFILE', True)
     find('WELCOME, PLAYER')
-    find('STATUS', tap=True)
-    find('CHARACTER DATA')
-    find('EDIT PROTOCOL', tap=True, scroll=True)
-    selection = find('BUILD STRENGTH')
-    if selection.get('checked') != 'true' and 'ACTIVE' not in selection.get('content-desc', ''):
-        raise RuntimeError('Non-default selection missing')
+    mark('Checking zero starting balance and empty archive')
+    assert status_xp() == 0
+    progress(0, 0)
+    press('QUESTS')
+    press('SYNC DAILY READINESS', True)
+    press('ENERGY: STABLE.*')
+    press('SLEEP: GOOD.*')
+    press('SORENESS: NONE.*', True)
+    press('SYNC READINESS', True)
+    mark('Starting daily quest through the briefing')
+    press('BEGIN QUEST', True)
+    press('ACCEPT DIRECTIVE', True)
+    initial,_ = find(r'0 / \d+ SETS')
+    count = int(initial[0].split()[2])
+    assert 0 < count < 32
+    mark('Completing prescribed sets using workout controls')
+    done = 0
+    for _ in range(100):
+        items = screen()
+        def match(pattern):
+            return next((it for it in items if re.fullmatch(pattern, it[0]) and
+                         it[2].get('enabled') != 'false' and 70 < (it[1][1]+it[1][3])/2 < 2310), None)
+        skip = match('SKIP RECOVERY')
+        timer = match(r'START \d+ SEC TIMER')
+        complete = match('SET COMPLETE|COMPLETE QUEST')
+        if skip:
+            touch(skip)
+        elif timer:
+            touch(timer)
+            time.sleep(int(timer[0].split()[1])+4)
+        elif complete:
+            assert (complete[0]=='COMPLETE QUEST') == (done+1==count)
+            touch(complete)
+            done += 1
+            if done == count:
+                break
+        else:
+            scroll()
+    assert done == count
+    mark('Submitting feedback and checking completion reward')
+    reward,_ = find(r'\+\d+ XP')
+    press('PERFECT', True)
+    find('RETURN TO SYSTEM', True)
+    report,_ = find(r'\+\d+ XP')
+    assert reward[0] == report[0]
+    total = int(report[0][1:].split()[0])
+    assert 0 < total < 200
+    press('RETURN TO SYSTEM', True)
+    assert status_xp() == total
+    mark('Verifying one completed history entry and matching set count')
+    row = progress(total, count)
+    expected.write_text(f'{total}\n{count}\n{row}')
+    time.sleep(2)
+
+def verify():
+    total,count,row = expected.read_text().splitlines()
+    find('WELCOME, PLAYER')
+    assert status_xp() == int(total)
+    mark('Profile XP matches exactly one reward')
+    assert progress(int(total), int(count)) == row
+    mark('One matching history entry and unchanged sets')
+    press('QUESTS')
+    cleared,_ = find('CLEARED', True)
+    assert cleared[2].get('enabled') == 'false'
+    mark('Completed quest cannot be started again')
+
+try:
+    if sys.argv[1] == 'train':
+        train()
+    else:
+        verify()
+except Exception as error:
+    trace = error.__traceback__
+    while trace:
+        if trace.tb_frame.f_code.co_filename == '<stdin>':
+            mark('Failure at UI script line %d' % trace.tb_lineno)
+        trace = trace.tb_next
+    raise
 PY
 }
-echo 'Installing first build and creating synthetic profile through onboarding' >&3
+echo 'Installing isolated baseline' >&3
 device install "$RUNNER_TEMP/23.apk" | grep -F Success
+device shell dumpsys package "$package" | grep -F 'versionCode=23 '
 launch
-check_ui create
-echo 'Checking non-default selection after first cold start' >&3
+check_ui train
+echo 'Checking persisted workout after baseline cold start' >&3
 launch
 check_ui verify
 echo 'Updating in place with data retained' >&3
@@ -190,7 +342,7 @@ device install -r "$RUNNER_TEMP/24.apk" | grep -F Success
 device shell dumpsys package "$package" | grep -F 'versionCode=24 '
 launch
 check_ui verify
-echo 'Checking selection after another cold start' >&3
+echo 'Checking persisted workout after upgraded cold start' >&3
 launch
 check_ui verify
-echo 'Synthetic profile retained across update and restart' >&3
+echo 'Synthetic workout and single XP award retained' >&3
