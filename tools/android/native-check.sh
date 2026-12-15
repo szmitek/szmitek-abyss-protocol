@@ -78,17 +78,39 @@ if [[ -c /dev/kvm && ! -w /dev/kvm ]]; then
 fi
 echo 'Checking VM acceleration' >&3
 emulator -accel-check
-echo 'Starting emulator' >&3
-emulator -avd smoke -port 5554 -no-snapshot -no-window -no-audio -no-boot-anim -no-metrics \
-  -gpu swiftshader_indirect -cores 2 -memory 3072 -camera-back none -camera-front none &
+# Keep the test disk small. This AVD was just created on the empty runner.
+config="$HOME/.android/avd/smoke.avd/config.ini"
+sed -i '/^disk.dataPartition.size/d' "$config"
+echo 'disk.dataPartition.size=2G' >> "$config"
 device() { adb -s emulator-5554 "$@"; }
+adb start-server
 trap 'device emu kill || true' EXIT
-timeout 180 adb -s emulator-5554 wait-for-device
-for attempt in {1..90}; do
-  if [[ $(device shell getprop sys.boot_completed | tr -d '\r') == 1 ]]; then break; fi
-  sleep 2
-done
-[[ $(device shell getprop sys.boot_completed | tr -d '\r') == 1 ]]
+boot() {
+  echo 'Starting emulator' >&3
+  emulator -avd smoke -port 5554 -no-snapshot -no-window -noaudio -no-boot-anim \
+    -gpu "$1" -cores 2 -memory 2048 -partition-size 2048 -camera-back none \
+    > "$RUNNER_TEMP/boot.log" 2>&1 &
+  pid=$!
+  for attempt in {1..120}; do
+    if ! kill -0 "$pid" 2>/dev/null; then
+      echo 'Emulator process exited' >&3
+      for cause in 'not enough space' 'insufficient disk' 'unknown option' 'cannot find' 'GPU emulation' 'missing' 'permission denied' 'Vulkan' 'no space left' 'unrecognized' 'KVM' 'PANIC' 'Qt platform'; do
+        if grep -qiF "$cause" "$RUNNER_TEMP/boot.log"; then echo "$cause" >&3; fi
+      done
+      return 1
+    fi
+    if [[ $(timeout 6 adb -s emulator-5554 shell getprop sys.boot_completed | tr -d '\r') == 1 ]]; then
+      echo 'Emulator ready' >&3
+      return 0
+    fi
+    sleep 2
+  done
+  echo 'Android boot timed out' >&3
+  device emu kill || kill "$pid"
+  wait "$pid" || true
+  return 1
+}
+boot swiftshader || boot off
 device shell wm dismiss-keyguard
 device shell wm size 1080x2400
 device shell wm density 340
@@ -105,6 +127,7 @@ def adb(*args):
     return subprocess.check_output(['adb', '-s', 'emulator-5554', *args], timeout=20)
 
 def find(label, tap=False, scroll=False):
+    os.write(3, ('UI checkpoint at script line %d\n' % sys._getframe(1).f_lineno).encode())
     for _ in range(12):
         try:
             adb('shell', 'uiautomator', 'dump', '/sdcard/window.xml')
@@ -117,7 +140,7 @@ def find(label, tap=False, scroll=False):
             if info.get('package') != 'app.abyssprotocol.smoketest':
                 continue
             fields = [info.get(k, '').upper() for k in ('text', 'content-desc')]
-            if not any(label == s or s.startswith(label + ',') for s in fields):
+            if not any(label == s or s.startswith(label + ',') or s.startswith(label + ' ') for s in fields):
                 continue
             x, y, r, b = map(int, re.findall(r'\d+', info['bounds']))
             if scroll and (y < 90 or b > 2110):
