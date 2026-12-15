@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Disposable public runner only. fd 3 is reserved for constant progress labels.
-set -euo pipefail
+set -Eeuo pipefail
+trap 'echo "Stopped at test script line $LINENO" >&3' ERR
 [[ $GITHUB_ACTIONS == true && $GITHUB_REF == refs/heads/test/android-vault-70 ]]
 export JAVA_HOME="$JAVA_HOME_17_X64"
 export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
@@ -430,7 +431,7 @@ def choose_save():
         items = screen(True)
         if any(document_ui(i) for i in items):
             break
-        target = next((i for i in items if i[0] in ('LOCAL VAULT SAVE','VAULT FIXTURE 24')
+        target = next((i for i in items if re.search(r'\b(LOCAL VAULT SAVE|VAULT FIXTURE 24)\b', i[0])
                        and i[2].get('package') in ('android','com.android.intentresolver','com.android.systemui')),None)
         if target:
             touch(target)
@@ -459,7 +460,14 @@ def choose_save():
         raise RuntimeError('No Save action')
     time.sleep(2)
     # Only verify the presence/size of the user-selected local file. Never read its contents via adb.
-    adb('shell','test','-s','/sdcard/Download/VaultTransfer.json')
+    for attempt in range(5):
+        try:
+            adb('shell','test','-s','/sdcard/Download/VaultTransfer.json')
+            break
+        except subprocess.CalledProcessError:
+            time.sleep(1)
+    else:
+        raise RuntimeError('No local file after Android save')
     mark('Nonempty JSON confirmed in emulator Downloads')
 
 def export_file():
@@ -467,7 +475,7 @@ def export_file():
     press('STATUS')
     press('OPEN DATA VAULT',True)
     find('EXPORT PLAYER DATA',True)
-    toggle,_ = find('INCLUDE PRIVATE POSTURE PHOTOS IN BACKUP.*',True)
+    toggle,_ = find('.*INCLUDE PRIVATE POSTURE PHOTOS IN BACKUP.*',True)
     assert toggle[2].get('checked') == 'false'
     mark('APK23 Data Vault opened with photos off')
     press('EXPORT BACKUP',True)
@@ -520,18 +528,26 @@ except Exception as error:
     raise
 PY
 }
+echo 'Switching the disposable emulator to airplane mode' >&3
+device shell cmd connectivity airplane-mode enable
+device shell settings get global airplane_mode_on | grep -q '^1'
+echo 'Turning off Wi-Fi on the disposable emulator' >&3
 device shell svc wifi disable
-device shell svc data disable
-device shell settings put global airplane_mode_on 1
-device shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state true
+sleep 3
+if device shell ip route | grep -q '^default '; then
+  echo 'Unexpected active route' >&3
+  exit 1
+fi
 echo 'Offline emulator. Checking stock handlers for JSON shares' >&3
-device shell cmd package query-activities --brief -a android.intent.action.SEND -t application/json > "$RUNNER_TEMP/stock"
+device shell cmd package query-activities --brief -a android.intent.action.SEND -t application/json > "$RUNNER_TEMP/stock" || echo 'Stock handler query returned no matches' >&3
 if grep -qi 'documentsui' "$RUNNER_TEMP/stock"; then
   echo 'Stock file manager advertises JSON sharing' >&3
 else
   echo 'No DocumentsUI share target advertised. Test-only local Save receiver provided' >&3
 fi
+echo 'Installing disposable APK23 package' >&3
 device install "$RUNNER_TEMP/23.apk" | grep -F Success
+echo 'Installing disposable candidate package' >&3
 device install "$RUNNER_TEMP/24.apk" | grep -F Success
 installed() {
   device shell dumpsys package "$old" | grep -F 'versionCode=23 '
