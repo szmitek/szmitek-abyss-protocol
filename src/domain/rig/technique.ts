@@ -1,8 +1,13 @@
+import { point, offset, joint, type LineSegment } from './geometry.ts';
+import { TRAINING_GUIDES, isTrainingGuide, trainingFrame } from './trainingGuides.ts';
 import { pingPongEase } from './kinematics.ts';
 import type { Vec } from './types.ts';
 
+export type { LineSegment } from './geometry.ts';
+
 // Original, schematic side and front views. All coordinates use a 300 × 220 viewport.
 export const TECHNIQUES = {
+  ...TRAINING_GUIDES,
   'arm-circles': ['REACH', 'CIRCLE', 'Stand tall with arms out at shoulder height. Draw small circles with both hands, keeping your shoulders down. Reverse direction.'],
   'skater-step': ['STANCE', 'STEP', 'Start in a wide stance. Shift onto one foot and bend that knee slightly. Tap the other toes diagonally behind you. Step back to center and switch sides without jumping.'],
   'bird-dog': ['START', 'REACH', 'Start on hands and knees. Reach one arm forward and the opposite leg back. Keep your hips level. Return slowly and switch sides.'],
@@ -31,21 +36,9 @@ export function hasTechnique(id: string): id is TechniqueId {
   return Object.hasOwn(TECHNIQUES, id);
 }
 
-export type LineSegment = { from: Vec; to: Vec; width: number; tone: 'base' | 'primary' | 'secondary' | 'surface' };
-const point = (x: number, y: number) => ({ x, y });
-const offset = (base: Vec, x: number, y: number) => point(base.x + x, base.y + y);
-
-// Two equal rigid links with a fixed endpoint. Pick the elbow or knee side explicitly.
-function joint(a: Vec, b: Vec, length: number, side: 1 | -1) {
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  const d = Math.hypot(dx, dy);
-  const height = side * Math.sqrt(Math.max(0, length ** 2 - d ** 2 / 4)) / d;
-  return point((a.x + b.x) / 2 - dy * height, (a.y + b.y) / 2 + dx * height);
-}
-
 export function techniqueFrame(id: Exclude<TechniqueId, 'bodyweight-squat'>, cycle: number) {
   const u = pingPongEase(cycle, 1);
+  if (isTrainingGuide(id)) return trainingFrame(id, u);
   const lines: LineSegment[] = [];
   const line = (from: Vec, to: Vec, width: number, tone: LineSegment['tone'] = 'base') =>
     lines.push({ from, to, width, tone });
