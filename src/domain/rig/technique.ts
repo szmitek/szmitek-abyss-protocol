@@ -4,12 +4,12 @@ import type { Vec } from './types.ts';
 // Original, schematic side and front views. All coordinates use a 300 × 220 viewport.
 export const TECHNIQUES = {
   'torso-twist': ['CENTER', 'TURN', 'Stand with soft knees and arms folded. Gently turn your chest left, return to center, then turn right.'],
-  'reverse-lunge': ['STAND', 'LUNGE', 'Step one foot back. Lower both knees comfortably, keep the front heel down, then push through the front foot and alternate sides.'],
+  'reverse-lunge': ['STAND', 'LUNGE', 'Step back onto the ball of one foot. Keep the front foot flat as you lower the back knee toward the floor. Push through the front foot to stand, then switch sides.'],
   'hollow-tuck': ['START', 'HOLD', 'Lie on your back with bent knees raised. Curl your shoulders up, reach forward and hold while breathing. Keep your lower back down.'],
   'donkey-kick': ['START', 'LIFT', 'Start on hands and knees. Keep one knee bent as you lift the heel behind you, then lower with control. Repeat on the other side.'],
   'hip-circles': ['CENTER', 'CIRCLE', 'Stand with soft knees and hands on hips. Trace a small circle with your hips, then reverse direction.'],
   'bodyweight-squat': ['STANCE', 'DEPTH', 'Stand with feet about shoulder width apart. Sit down and back, then press through both feet to stand.'],
-  'wall-pushup': ['START', 'BEND', 'Place your hands on the wall at shoulder height. Bend your elbows, bring your chest closer, then press away.'],
+  'wall-pushup': ['START', 'BEND', 'Plant your palms on the wall at chest height, fingers up. Keep your body straight and elbows close as you bend, then press away.'],
   crunch: ['START', 'CURL', 'Lie on your back with knees bent and feet down. Exhale and curl your shoulders up, then lower slowly.'],
   'glute-bridge': ['START', 'LIFT', 'Lie on your back with knees bent. Lift your hips until shoulders, hips and knees line up. Lower without arching your back.'],
   'wall-slide': ['START', 'REACH', 'Stand with your back against a wall and elbows bent. Slide your arms up along the wall, then lower slowly.'],
@@ -65,19 +65,25 @@ export function techniqueFrame(id: Exclude<TechniqueId, 'bodyweight-squat'>, cyc
 
   if (id === 'reverse-lunge') {
     floor(204);
-    const hip = point(174 - 42 * u, 101 + 33 * u);
-    const shoulder = offset(hip, 4 + 6 * u, -48);
+    // Step back, plant the ball of the foot, then lower. Reverse the phases on return.
+    const smooth = (t: number) => t * t * (3 - 2 * t);
+    const step = smooth(Math.min(1, 2 * u));
+    const depth = smooth(Math.max(0, 2 * u - 1));
+    const hip = point(174 - 17 * step - 16 * depth, 105 + 10 * step + 34 * depth);
+    const shoulder = offset(hip, 4 + 6 * depth, -48);
     const head = offset(shoulder, 2, -23);
-    const front = point(190, 196);
-    const rear = point(158 - 96 * u, 196 - 28 * u - 6 * Math.sin(Math.PI * u));
+    const front = point(190, 199);
+    const toe = point(175 - 75 * step, 200 - 8 * Math.sin(Math.PI * step));
+    const tilt = 1.11 * step + 0.21 * depth;
+    const rear = offset(toe, -21 * Math.cos(tilt), -21 * Math.sin(tilt));
     const frontKnee = joint(hip, front, 49, -1);
     const backKnee = joint(hip, rear, 49, -1);
     line(hip, backKnee, 12, 'secondary');
     line(backKnee, rear, 10, 'secondary');
-    line(rear, offset(rear, 17, 4 + 28 * u), 8, 'secondary');
+    line(rear, toe, 8, 'secondary');
     line(hip, frontKnee, 16, 'primary');
     line(frontKnee, front, 12);
-    line(front, offset(front, 19, 2), 10);
+    line(front, offset(front, 20, 0), 10);
     trunk(hip, shoulder, head);
     const elbow = offset(shoulder, 7 + 20 * u, 30 - 13 * u);
     line(shoulder, elbow, 10);
@@ -136,11 +142,12 @@ export function techniqueFrame(id: Exclude<TechniqueId, 'bodyweight-squat'>, cyc
     const hip = along(82);
     const shoulder = along(135);
     const head = along(158);
-    const hand = point(220, 64);
+    const hand = point(220, 71);
     const elbow = joint(shoulder, hand, 33, 1);
     line(ankle, point(142, 196), 9);
     line(ankle, hip, 14);
     trunk(hip, shoulder, head);
+    line(hand, offset(hand, 0, -15), 8);
     line(shoulder, elbow, 13, 'primary');
     line(elbow, hand, 10);
     return { lines, head, hip, shoulder };
