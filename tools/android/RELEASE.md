@@ -15,7 +15,37 @@ job or dispatch an old ref. After integration, only Quality runs on merge.
 It exports JavaScript to the runner's temporary workspace. No workflow in
 the release path builds an APK, creates a tag or uploads a file.
 
+## APK23 evidence and delivery decision
+
+The historical GitHub release asset observed with the upload timestamp
+2026-11-17 18:31:03 UTC is 80,345,084 bytes. A focused APK v2 check verified
+the signed data and the chunked content digest. The manifest reports
+`app.abyssprotocol.mobile`, version 0.1.0 (23).
+
+- File SHA-256 `6c73c61effa668dc9d386c54354d26a27f09fc2ecb8f6da94d55f9bbc32bd148`
+- Certificate SHA-256 `fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c`
+
+That certificate matches the [published project debug fingerprint](https://detour.swmansion.com/docs/platform/fundamentals/universal-app-links/).
+The locked Expo version was 57.0.16. Its generated Gradle release configuration
+selects the debug signer. The binary confirms the match independently of the
+template. No private signing material is needed to verify this finding.
+
+**Do not release the current same-ID candidate as a trusted update.**
+A separate application ID and an independently controlled release signer
+would allow both apps to coexist. This requires a decision first. Keep APK23
+installed and test the [Vault transfer](TRAINING.md#data-vault-transfer) on
+a synthetic device before delivery. A data-only export excludes photos.
+The JSON includes unencrypted health data. Use an offline local destination
+only and stop if the share sheet has no such target. Check profile, history,
+settings and XP after restarting both apps. Never erase the original to
+resolve a conflict.
+
 ## Separate decisions
+
+The checks below describe the original same-ID candidate. Its signer
+requirement fails for APK23. A side-by-side release must first revise the
+ID check and replace the in-place rehearsal with a two-installation test.
+
 
 1. After an authorized merge, check Quality on the exact main SHA. With
    separate permission to start review, run **Android release preflight
