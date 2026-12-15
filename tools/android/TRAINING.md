@@ -30,6 +30,24 @@ calls fail the test. No device or saved profile is accessed. The renderer
 deprecation warning is expected. This checks UI behavior and stored values.
 It cannot measure physical screen layout, touch accuracy or Android storage.
 
+## Data Vault transfer
+
+With the same renderer and a checkout containing the full APK23 commit,
+run this from the repository root in a separate Node 24 process.
+
+    NODE_PATH="$renderer_dir/node_modules" node tools/android/vault-flow.cjs
+
+The check mounts the APK23 and candidate apps from source, uses separate
+in-memory stores, and transfers the JSON through the actual Vault code.
+Only synthetic records are used. The APK23 entry is **Status → Open Data
+Vault → Export Backup** after finishing a workout, with photos off. On a
+fresh candidate use **Restore Player Backup → Select Backup File**, review
+the counts, then **Replace Player Data**. This replaces the destination.
+The test checks cancellation, corruption, stale selections, recovery,
+two remounts and repeat import. It verifies the original record byte for
+byte. Native storage, sharing and picking are simulated. The test does
+not establish Android package coexistence or native file-provider support.
+
 ## Local checks
 
 Use Linux or macOS, Git, tar, Node 24 and npm. A local package cache or

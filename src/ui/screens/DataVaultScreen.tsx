@@ -34,6 +34,17 @@ export function DataVaultScreen({ snapshot, loadError, onBack, onRetryLoad, onRe
     catch (cause) { setError(cause instanceof Error ? cause.message : 'The operation could not be completed. Your current Player remains available.'); }
     finally { operationRef.current = false; setBusy(false); }
   };
+  // A cancelled picker or failed read must never leave an older restore actionable.
+  const selectBackup = () => run(async () => {
+    setPending(null);
+    const file = await pickVaultBackup();
+    if (file) setPending({ kind: 'file', file });
+  });
+  const selectRecovery = () => run(async () => {
+    setPending(null);
+    const saved = await snapshotRepository.loadRecovery();
+    setPending({ kind: 'local', snapshot: saved });
+  });
   const preview = pending?.kind === 'file' ? backupSummary(pending.file) : pending ? {
     createdAt: null, level: pending.snapshot.profile?.level ?? 0, rank: pending.snapshot.profile?.rank ?? 'E',
     workouts: pending.snapshot.history.length, arcs: pending.snapshot.profile?.trainingArcs.length ?? 0, photos: (pending.snapshot.profile?.postureScans.length ?? 0) * 3,
@@ -51,7 +62,7 @@ export function DataVaultScreen({ snapshot, loadError, onBack, onRetryLoad, onRe
       </SystemPanel>
       <SystemPanel eyebrow="RESTORE POINT" title="Import a backup">
         <Text style={styles.copy}>Select an Abyss Protocol Data Vault file. The System checks its format, contents and photo references before offering to replace this Player.</Text>
-        <GlowButton label="SELECT BACKUP FILE" variant="secondary" disabled={busy || Boolean(snapshot.activeWorkout)} onPress={() => { void run(async () => { const file = await pickVaultBackup(); if (file) setPending({ kind: 'file', file }); }); }} />
+        <GlowButton label="SELECT BACKUP FILE" variant="secondary" disabled={busy || Boolean(snapshot.activeWorkout)} onPress={() => { void selectBackup(); }} />
       </SystemPanel>
       {pending && preview ? <SystemPanel eyebrow="REVIEW RESTORE" title={pending.kind === 'file' ? 'Validated backup' : 'Local pre-import save'} accent="purple">
         {preview.createdAt ? <Text style={styles.copy}>Created {new Date(preview.createdAt).toLocaleString()}</Text> : null}
@@ -63,7 +74,7 @@ export function DataVaultScreen({ snapshot, loadError, onBack, onRetryLoad, onRe
       </SystemPanel> : null}
       <SystemPanel eyebrow="LOCAL RECOVERY" title="Before the last import">
         <Text style={styles.copy}>One pre-import save stays on this device with its original photo files. It can undo an import, but it does not survive uninstalling the app. Use an exported backup for device replacement.</Text>
-        <GlowButton label="REVIEW LOCAL RECOVERY" variant="secondary" disabled={busy || Boolean(snapshot.activeWorkout)} onPress={() => { void run(async () => { setPending({ kind: 'local', snapshot: await snapshotRepository.loadRecovery() }); }); }} />
+        <GlowButton label="REVIEW LOCAL RECOVERY" variant="secondary" disabled={busy || Boolean(snapshot.activeWorkout)} onPress={() => { void selectRecovery(); }} />
       </SystemPanel>
       {busy ? <View style={styles.activity}><ActivityIndicator color={colors.primary} /><Text style={styles.copy}>PROCESSING VAULT · KEEP APP OPEN</Text></View> : null}
       {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={styles.error}>{error}</Text> : null}
