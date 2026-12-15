@@ -2,7 +2,7 @@
   "expo": {
     "name": "Abyss Protocol",
     "slug": "abyss-protocol",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "icon": "./assets/branding/app-icon.png",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
@@ -33,7 +33,7 @@
     },
     "android": {
       "package": "app.abyssprotocol.mobile",
-      "versionCode": 23,
+      "versionCode": 24,
       "icon": "./assets/branding/app-icon.png",
       "adaptiveIcon": {
         "foregroundImage": "./assets/branding/app-icon.png",

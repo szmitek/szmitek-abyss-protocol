@@ -29,13 +29,12 @@ exercises excluded after five completed workouts. It never resets exclusions.
 
 ## Distribution remains separate
 
-Do not merge as a release step. The existing main push workflow can publish
-an Android preview under the previous release tag. This candidate leaves
-that workflow and the production app configuration untouched. A future
-in-place build must use the existing application ID, a higher version code
-and a certificate verified against APK23 before distribution. The isolated
-emulator package cannot establish that compatibility. No physical phone
-or personal data is part of these checks.
+This follow-up to #68 proposes Android 0.1.1 (24) under the same app ID.
+Include the workflow safeguard before any authorized merge of #68. The prior
+main workflow overwrites a preview asset. The new one only checks a deliberate
+request for review. See the [release checklist](../tools/android/RELEASE.md)
+for the signing blocker, history test and recovery. No earlier release
+authorization carries forward to this candidate.
 
 # Draft checkpoint — equipment and full-week previews after #66
 

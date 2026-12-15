@@ -52,16 +52,12 @@ npm run lint
 npm test
 ```
 
-## Install on Android without a development environment
+## Android delivery
 
-Changes merged to `main` trigger the `Android Preview APK` workflow. The resulting
-standalone release variant embeds its JavaScript bundle and is attached directly
-to a GitHub prerelease as `Abyss-Protocol-preview.apk`. It can be installed on a
-phone without Node.js, Git, Expo Go or a running Metro server.
-
-Android may ask for permission to install an application from the browser or file
-manager used to open the APK. Preview builds use Android's development signature
-and are intended only for testing outside Google Play.
+Merges run Quality. The Android release preflight is manual and read-only.
+A separate decision is required for signing and distribution. The historical
+Android previews used a development signature. Follow the
+[release checklist](tools/android/RELEASE.md) before planning any update.
 
 ## Non-negotiable safety invariants
 
