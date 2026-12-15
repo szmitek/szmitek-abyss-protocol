@@ -1,3 +1,42 @@
+# Integrated Android training candidate
+
+This branch brings together #60–67 for review against the APK23 source
+commit `9e34192`. It includes the offline briefing, workout checkpoints,
+save confirmation and retry, exercise records and existing technique
+guides. See [the repeatable flow check](../tools/android/TRAINING.md)
+and [catalog scope](EQUIPMENT_GUIDES.md).
+
+An initial walk-through found that some older guides, including Good
+Morning and Step Jack, had only one visible frame with motion reduced.
+All three renderers now start still, allow both positions to be viewed
+manually and offer playback only when permitted. Quests cannot offer an
+empty briefing. Arc Review keeps local facts and text inspection. The
+development mock and fictional coach require an explicit demo build.
+
+## Synthetic checks
+
+| Beginner preset | Completed | Sets | Guide checks in sessions | XP | Scheduled rest days observed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| General fitness, 20 minutes, four per week, no equipment | 5 | 54 | 30 | 860 | 3 |
+| Strength, 10 minutes, daily, dumbbells | 5 | 30 | 20 | 740 | 0 |
+
+The exercise counts refer to occurrences in sessions. The simulated clock
+is accelerated. Each workout was restarted after two sets and checked again
+in Progress after saving. Session two in each preset included a write failure
+and a double retry. Earlier history and recorded loads were checked. The
+test also covers a null profile, a missing quest, an empty briefing, and all
+exercises excluded after five completed workouts. It never resets exclusions.
+
+## Distribution remains separate
+
+Do not merge as a release step. The existing main push workflow can publish
+an Android preview under the previous release tag. This candidate leaves
+that workflow and the production app configuration untouched. A future
+in-place build must use the existing application ID, a higher version code
+and a certificate verified against APK23 before distribution. The isolated
+emulator package cannot establish that compatibility. No physical phone
+or personal data is part of these checks.
+
 # Draft checkpoint — equipment and full-week previews after #66
 
 See [equipment guides](EQUIPMENT_GUIDES.md) for the paired audit,

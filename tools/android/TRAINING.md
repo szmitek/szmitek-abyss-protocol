@@ -7,6 +7,28 @@ Review demo and changes versionCode from 23 to 24 in that copy only. It
 does not change the app ID, signing configuration, CI or releases. It refuses
 CI execution. Do not use the public Android Preview upload workflow.
 
+## Multi-session simulation
+
+Use Node 24 after installing the project dependencies. The renderer is a
+test-only dependency, kept outside the project and the app lockfile. Run
+the following from the repository root with a local npm cache or access
+to the public npm registry. An existing directory containing these exact
+versions can also be used for `NODE_PATH`.
+
+    renderer_dir=$(mktemp -d)
+    npm install --prefix "$renderer_dir" --ignore-scripts --no-audit --no-fund react@19.2.3 react-test-renderer@19.2.3
+    NODE_PATH="$renderer_dir/node_modules" node tools/android/training-flow.cjs
+
+The script runs in its own process with in-memory synthetic snapshots,
+mock native views, timers and animation frames. It mounts App and the real
+store, opens Quests, submits readiness, inspects the last three sessions,
+starts the workout, checks stills and playback, remounts after two sets,
+finishes and opens Progress. It checks two schedules, save failure and retry,
+rest days, empty states, every guide renderer and demo visibility. Network
+calls fail the test. No device or saved profile is accessed. The renderer
+deprecation warning is expected. This checks UI behavior and stored values.
+It cannot measure physical screen layout, touch accuracy or Android storage.
+
 ## Local checks
 
 Use Linux or macOS, Git, tar, Node 24 and npm. A local package cache or
