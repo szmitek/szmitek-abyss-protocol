@@ -5,6 +5,7 @@ import { calculateRecovery } from '../../domain/recovery.ts';
 import { hasMovementPain, latestMovementAssessment, limitedMovementChecks } from '../../domain/calibration.ts';
 import { getTrainingArcState } from '../../domain/trainingArc.ts';
 import { getArcDirective } from '../../domain/arcDirective.ts';
+import { isNoMatch, NO_MATCH_MESSAGE } from '../../domain/generator.ts';
 import { toDateKey } from '../../domain/date.ts';
 import { levelProgress } from '../../domain/progression.ts';
 import { nextProtocolTrainingDateKey } from '../../domain/protocolSchedule.ts';
@@ -133,6 +134,8 @@ export function DashboardScreen({ snapshot, onSaveReturnPlan, onOpenLoadout, onB
               <GlowButton label="SYNC DAILY READINESS" onPress={onOpenReadiness} style={styles.scanButton} />
             </View>
           </View>
+        ) : isNoMatch(quest?.plan) ? (
+          <Text accessibilityRole="alert" style={styles.recoveryDirectiveText}>{NO_MATCH_MESSAGE}</Text>
         ) : safetyHold ? (
           <View style={[styles.recoveryDirective, styles.holdDirective]}>
             <Text style={[styles.recoveryDirectiveMark, styles.holdMark]}>!</Text>

@@ -3,6 +3,16 @@ import type { Vec } from './types.ts';
 
 // Original, schematic side and front views. All coordinates use a 300 × 220 viewport.
 export const TECHNIQUES = {
+  'arm-circles': ['REACH', 'CIRCLE', 'Stand tall with arms out at shoulder height. Draw small circles with both hands, keeping your shoulders down. Reverse direction.'],
+  'skater-step': ['STANCE', 'STEP', 'Start in a wide stance. Shift onto one foot and bend that knee slightly. Tap the other toes diagonally behind you. Step back to center and switch sides without jumping.'],
+  'bird-dog': ['START', 'REACH', 'Start on hands and knees. Reach one arm forward and the opposite leg back. Keep your hips level. Return slowly and switch sides.'],
+  'fire-hydrant': ['START', 'LIFT', 'Start on hands and knees. Keep one knee bent and lift it out to the side. Keep your pelvis level. Lower slowly and switch sides.'],
+  'dead-bug': ['START', 'EXTEND', 'Lie on your back with arms up and knees bent over your hips. Lower one arm overhead and extend the opposite leg. Keep your lower back down. Return and switch sides.'],
+  'leg-raise-bent': ['START', 'LIFT', 'Lie on your back with knees bent and feet down. Bring both knees over your hips. Lower slowly, keeping your back from arching.'],
+  'supine-pelvic-tilt': ['NEUTRAL', 'TUCK', 'Lie on your back with knees bent and feet flat. Exhale and gently tip your pelvis to flatten the small gap under your lower back. Keep your hips down, then relax.'],
+  'side-plank-knees': ['START', 'HOLD', 'Lie on your side with knees bent and elbow under your shoulder. Press through the forearm and lower knee. Lift your hips in line with shoulder and knee. Breathe, lower, then switch sides.'],
+  'scapular-pushup': ['SINK', 'PRESS', 'Start in a high plank. Keep elbows straight. Let your chest sink slightly between your shoulders, then push the floor away to spread the shoulder blades. Keep hips in line.'],
+  'mountain-climber-slow': ['PLANK', 'DRIVE', 'Start in a high plank with hands under shoulders. Bring one knee toward your chest, keeping hips steady. Step back into plank and switch legs.'],
   'torso-twist': ['CENTER', 'TURN', 'Stand with soft knees and arms folded. Gently turn your chest left, return to center, then turn right.'],
   'reverse-lunge': ['STAND', 'LUNGE', 'Step back onto the ball of one foot. Keep the front foot flat as you lower the back knee toward the floor. Push through the front foot to stand, then switch sides.'],
   'hollow-tuck': ['START', 'HOLD', 'Lie on your back with bent knees raised. Curl your shoulders up, reach forward and hold while breathing. Keep your lower back down.'],
@@ -44,6 +54,175 @@ export function techniqueFrame(id: Exclude<TechniqueId, 'bodyweight-squat'>, cyc
     line(hip, shoulder, 22, id === 'crunch' ? 'primary' : 'secondary');
     line(shoulder, head, 9);
   };
+  if (id === 'arm-circles' || id === 'skater-step') {
+    floor(204);
+    const skate = id === 'skater-step';
+    const angle = 2 * Math.PI * cycle;
+    const swing = Math.sin(angle);
+    const shift = skate ? Math.sign(swing) * swing ** 2 : 0;
+    const hip = point(150 + 35 * shift, 110 + 14 * Math.abs(shift));
+    const shoulder = offset(hip, 5 * shift, -50);
+    const head = offset(shoulder, 0, -23);
+    // Draw the tapping foot behind the weight-bearing leg.
+    for (const side of (shift > 0 ? [-1, 1] : [1, -1])) {
+      const step = Math.max(0, shift * side);
+      const tap = Math.max(0, -shift * side);
+      // The loaded foot stays planted. Only the trailing foot travels.
+      const lift = 11 * Math.sin(Math.PI * tap);
+      const ankle = point(150 + side * (skate ? 42 - 60 * tap : 21), 198 - lift - 8 * tap);
+      const knee = point(150 + side * (skate ? 28 + 14 * step - 35 * tap : 17), 154 + 7 * tap);
+      const tone = tap ? 'secondary' : 'base';
+      line(offset(hip, side * 9, 0), knee, 15, step ? 'primary' : tone);
+      line(knee, ankle, 11, tone);
+      line(ankle, offset(ankle, side * (13 - 4 * tap), 1 + 8 * tap), 10, tone);
+    }
+    trunk(hip, shoulder, head);
+    line(offset(shoulder, -19, 0), offset(shoulder, 19, 0), 13);
+    for (const side of [-1, 1]) {
+      const arm = offset(shoulder, side * 19, 0);
+      if (skate) {
+        const elbow = offset(arm, side * 10, 29);
+        line(arm, elbow, 10);
+        line(elbow, offset(elbow, -side * 22, -12), 9);
+      } else {
+        // Shallow ellipse projects a circular hand path seen from the front.
+        const hand = offset(arm, side * (63 + 5 * Math.cos(angle)), -17 * Math.sin(angle));
+        line(arm, hand, 10, 'primary');
+        line(hand, hand, 14);
+      }
+    }
+    return { lines, hip, shoulder, head };
+  }
+
+  if (id === 'bird-dog') {
+    floor(185);
+    const shoulder = point(109, 121);
+    const hip = point(174, 121);
+    const head = offset(shoulder, -23, 3);
+    line(shoulder, point(109, 180), 11);
+    line(point(109, 180), point(94, 180), 9);
+    line(hip, point(174, 178), 13);
+    line(point(174, 178), point(228, 178), 10);
+    trunk(hip, shoulder, head);
+    const angle = u * Math.PI / 2;
+    const knee = offset(hip, 52 * Math.sin(angle), 52 * Math.cos(angle));
+    line(hip, knee, 13, 'primary');
+    line(knee, offset(knee, 52, 0), 10, 'primary');
+    line(shoulder, offset(shoulder, -61 * Math.sin(angle), 56 * Math.cos(angle)), 10, 'primary');
+    return { lines, hip, shoulder, head };
+  }
+
+  if (id === 'fire-hydrant') {
+    // Rear three-quarter view. The bent lower leg points towards the viewer.
+    // The rear view projects hands and knees onto different depths of the mat.
+    line(point(50, 158), point(157, 158), 3, 'surface');
+    line(point(111, 175), point(208, 175), 3, 'surface');
+    line(point(133, 197), point(222, 197), 3, 'surface');
+    const hip = point(157, 114);
+    const shoulder = point(111, 82);
+    const head = offset(shoulder, -19, -17);
+    for (const side of [-1, 1]) {
+      const arm = offset(shoulder, side * 21, 0);
+      line(arm, offset(arm, -7, 71), 12);
+      line(offset(arm, -7, 71), offset(arm, -21, 71), 9);
+    }
+    line(offset(shoulder, -21, 0), offset(shoulder, 21, 0), 16);
+    trunk(hip, shoulder, head);
+    line(offset(hip, -16, 0), offset(hip, 16, 0), 18, 'secondary');
+    for (const side of [-1, 1]) {
+      const angle = side > 0 ? u * 1.18 : 0;
+      const leg = offset(hip, side * 16, 0);
+      const knee = offset(leg, 54 * Math.sin(angle), 54 * Math.cos(angle));
+      const toe = offset(knee, 20, 23);
+      line(leg, knee, 15, side > 0 ? 'primary' : 'base');
+      line(knee, toe, 11, side > 0 ? 'primary' : 'base');
+    }
+    return { lines, hip, shoulder, head };
+  }
+
+  if (id === 'scapular-pushup' || id === 'mountain-climber-slow') {
+    floor(185);
+    const push = id === 'scapular-pushup';
+    const shoulder = point(72, 103);
+    const hip = point(145, 124 + (push ? 4 * (1 - u) : 0));
+    const head = offset(shoulder, -22, -3 + (push ? 7 * (1 - u) : 0));
+    const ankle = point(244, 159);
+    line(shoulder, point(72, 179), 12);
+    line(point(72, 179), point(55, 179), 10);
+    line(hip, ankle, 13);
+    line(ankle, point(240, 180), 9);
+    if (push) {
+      const chest = offset(shoulder, 18, 16 - 15 * u);
+      line(hip, chest, 20, 'secondary');
+      line(chest, head, 11);
+      line(shoulder, chest, 13, 'primary');
+    } else {
+      trunk(hip, shoulder, head);
+      const angle = 0.34 + 2.32 * u;
+      const knee = offset(hip, 52 * Math.cos(angle), 52 * Math.sin(angle));
+      const shin = 0.34 - 0.12 * u - 0.83 * Math.sin(Math.PI * u);
+      const foot = offset(knee, 52 * Math.cos(shin), 52 * Math.sin(shin));
+      line(hip, knee, 14, 'primary');
+      line(knee, foot, 10, 'primary');
+      line(foot, offset(foot, -4 + 16 * u, 20 - 6 * u), 8, 'primary');
+    }
+    return { lines, hip, shoulder, head };
+  }
+
+  if (id === 'side-plank-knees') {
+    floor(185);
+    const shoulder = point(85, 120);
+    const head = offset(shoulder, -20, -12);
+    const knee = point(209, 178);
+    const hip = point(135 + 12 * u, 174 - 25 * u);
+    line(shoulder, point(85, 179), 12);
+    line(point(85, 179), point(47, 179), 10);
+    line(knee, point(239, 179), 11);
+    line(hip, knee, 16, 'primary');
+    trunk(hip, shoulder, head);
+    line(shoulder, offset(shoulder, 60, 17), 10);
+    return { lines, hip, shoulder, head };
+  }
+
+  if (id === 'dead-bug' || id === 'leg-raise-bent' || id === 'supine-pelvic-tilt') {
+    floor(191);
+    const hip = point(147, 180);
+    const shoulder = point(77, 180);
+    const head = point(53, 177);
+    const tilt = id === 'supine-pelvic-tilt';
+    const bug = id === 'dead-bug';
+    if (tilt) {
+      const waist = point(123, 166 + 14 * u);
+      line(head, shoulder, 10);
+      line(shoulder, waist, 20, 'secondary');
+      line(waist, hip, 20, 'primary');
+      line(shoulder, point(105, 149), 9);
+      line(point(105, 149), point(137, 159 - 4 * u), 8);
+    } else {
+      trunk(hip, shoulder, head);
+    }
+    if (bug) {
+      line(shoulder, point(77, 113), 10);
+      line(hip, point(147, 127), 14);
+      line(point(147, 127), point(200, 127), 11);
+      const reach = u * 1.38;
+      line(shoulder, offset(shoulder, -64 * Math.sin(reach), -64 * Math.cos(reach)), 10, 'primary');
+      const knee = offset(hip, 53 * Math.sin(reach), -53 * Math.cos(reach));
+      line(hip, knee, 14, 'primary');
+      line(knee, offset(knee, 53, 0), 10, 'primary');
+    } else {
+      const angle = 0.84 * (tilt ? 1 : 1 - u);
+      const knee = offset(hip, 54 * Math.sin(angle), -54 * Math.cos(angle));
+      const ankle = offset(knee, 54 * Math.cos(angle), 54 * Math.sin(angle));
+      const tone = tilt ? 'base' : 'primary';
+      line(hip, knee, 15, tone);
+      line(knee, ankle, 11, tone);
+      line(ankle, offset(ankle, 18, 1), 9, tone);
+      if (!tilt) line(shoulder, point(133, 186), 8);
+    }
+    return { lines, hip, shoulder, head };
+  }
+
   if (id === 'donkey-kick') {
     floor(187);
     const hip = point(151, 121);

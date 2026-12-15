@@ -1,3 +1,60 @@
+# Draft checkpoint — everyday training after #65
+
+Based on `b7f681f` (the foot and hand contact fixes on #65). No release or
+storage change. **Quests → Begin Quest** shows the latest three eligible
+sessions from the preceding 28 calendar days. The briefing uses recorded
+work sets for matching unweighted movements, separates seconds and reps,
+and never estimates legacy performance from a target. Load and machine
+context stay in the existing set form. Reduced and return plans keep their
+own limits. Opening or closing the briefing does not change the prescription.
+
+**Accept Directive** opens the normal workout. Ten additional movements
+have two stills, a cue and optional playback. The guide registry now covers
+41 of 94 exercises, counting existing poses and sprites. A missing guide
+is marked in the briefing and workout. The generator never trades an
+exclusion for a guide. An empty eligible pool or empty prescription list
+now produces a non-executable zero-XP status instead of throwing or making
+an empty training plan. No restrictions are reset.
+
+## Synthetic verification
+
+Run `npm test` or `node --experimental-strip-types --test tests/guideCoverage.test.ts`.
+The original 20-minute beginner first day on 2026-09-07 across 200 IDs
+selected 23 different movements. All 200 plans now had a guide for every
+movement (15 before this change). A separate matrix combines six dates,
+five IDs, with/without history and clear vs limited calibration with four
+exclusions per preset. The table counts generated daily plans with a guide
+for every exercise. Weekly sessions were also checked for compatibility.
+
+| Preset | Fully guided plans | Guided exercise slots |
+| --- | ---: | ---: |
+| General fitness, no equipment | 120/120 | 720/720 |
+| Strength, no equipment | 120/120 | 480/480 |
+| Conditioning, bands and mat | 110/120 | 830/840 |
+| Muscle, dumbbells and bench | 60/120 | 566/720 |
+| Strength, cable and machines | 3/120 | 741/1080 |
+| Mobility, mat | 120/120 | 720/720 |
+| Total | 533/720 | 4057/4560 |
+
+This is a deterministic sample, not an estimate of user prevalence. The
+test prints missing exercise IDs for each preset. Machine and dumbbell
+guidance remains incomplete. No eligibility rules were relaxed.
+
+337 tests, lint, typecheck and offline Android export passed locally. A
+temporary renderer exercised the actual app entry, store and screens with
+mock native controls and synthetic storage. It checked all ten new guides
+with reduced motion initially enabled and toggled during playback, both
+fallback states, briefing re-entry, resume, write retry and one XP award.
+The two reference plans each logged ten sets. Inspecting 201 sampled
+frames per new movement checks support geometry, not clinical correctness.
+
+[Native baseline](https://github.com/szmitek/szmitek-abyss-protocol/actions/runs/49557663141)
+tested an in-place update from isolated APK23 sources to b7f681f. This
+draft still needs native layout, controls and persistence verification on
+Android. No signed candidate or public artifact was created for it.
+
+---
+
 # Draft checkpoint — training, technique and confirmed saves
 
 Stacked on #64 at `996a4a7`. The updated user priority brings technique

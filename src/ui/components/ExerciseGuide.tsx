@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { AccessibilityInfo, AppState, Image, type ImageSourcePropType, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { Exercise } from '../../domain/types.ts';
+import { hasSprite, type SpriteId } from '../../domain/rig/guideAvailability.ts';
 import { POSES } from '../../domain/rig/poses.ts';
 import { watchMotion } from '../../domain/rig/preview.ts';
 import { hasTechnique, TECHNIQUES, type TechniqueId } from '../../domain/rig/technique.ts';
@@ -25,7 +26,7 @@ interface GuideAsset {
 
 const TWO_SIDED_SEQUENCE = [0, 1, 2, 3, 2, 1, 0, 4, 5, 6, 7, 6, 5, 4] as const;
 
-const GUIDE_ASSETS: Partial<Record<string, GuideAsset>> = {
+const GUIDE_ASSETS: Record<SpriteId, GuideAsset> = {
   'march-place': {
     source: require('../../../assets/exercises/sprites/march-in-place.jpg'),
     columns: 4,
@@ -84,7 +85,7 @@ export function ExerciseGuide({ exercise, paused = false }: { exercise: Exercise
   }, []);
 
   const pose = POSES[exercise.id];
-  const guide = GUIDE_ASSETS[exercise.id];
+  const guide = hasSprite(exercise.id) ? GUIDE_ASSETS[exercise.id] : undefined;
   if (hasTechnique(exercise.id)) {
     return <MovementPreview key={exercise.id} id={exercise.id} allowed={allowed && !paused} />;
   }
@@ -181,9 +182,9 @@ function GuideUnavailable({ exercise }: { exercise: Exercise }) {
   return (
     <View accessibilityLabel={`Movement instructions for ${exercise.name}`} style={[styles.root, styles.fallback]}>
       <View style={styles.fallbackRune}><Text style={styles.fallbackRuneText}>◇</Text></View>
-      <Text style={styles.fallbackEyebrow}>MOTION ARCHIVE // CALIBRATING</Text>
+      <Text style={styles.fallbackEyebrow}>TEXT ONLY · NO MOTION GUIDE</Text>
       <Text style={styles.fallbackTitle}>{exercise.primaryMuscle.toUpperCase()}</Text>
-      <Text style={styles.fallbackCopy}>Follow the System Tip below. Stop if the movement causes pain.</Text>
+      <Text style={styles.fallbackCopy}>Read the System Tip below. If you are unsure how to move, replace the exercise or stop the workout.</Text>
     </View>
   );
 }

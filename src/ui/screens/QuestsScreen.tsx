@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { rankTrialEligibility } from '../../domain/progression.ts';
+import { isNoMatch, NO_MATCH_MESSAGE } from '../../domain/generator.ts';
 import { toDateKey } from '../../domain/date.ts';
 import { nextProtocolTrainingDateKey } from '../../domain/protocolSchedule.ts';
 import { planRequiresDailyReadiness, readinessForDate } from '../../domain/readiness.ts';
@@ -41,6 +42,8 @@ export function QuestsScreen({ snapshot, onBeginDaily, onBeginRankTrial, onOpenR
             <Text style={[styles.recoveryMark, styles.readinessMark]}>◇</Text>
             <View style={styles.recoveryCopy}><Text style={styles.recoveryTitle}>PLAYER SIGNAL NOT SYNCED</Text><Text style={styles.recoveryText}>Complete the short Daily Readiness Scan before the System reveals and opens today's protocol.</Text></View>
           </View>
+        ) : isNoMatch(quest?.plan) ? (
+          <Text accessibilityRole="alert" style={styles.recoveryText}>{NO_MATCH_MESSAGE}</Text>
         ) : safetyHold ? (
           <View style={[styles.recoveryMessage, styles.holdMessage]}>
             <Text style={[styles.recoveryMark, styles.holdMark]}>!</Text>

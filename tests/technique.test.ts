@@ -123,3 +123,46 @@ test('wall press keeps the entire palm on the wall while the elbows bend', () =>
     for (const p of [palm.from, palm.to]) assert.equal(p.x + palm.width / 2, wall.from.x - wall.width / 2);
   }
 });
+
+test('new guides preserve their supports through intermediate frames and show distinct stills', () => {
+  const contacts = {
+    'arm-circles': [3, 6],
+    'skater-step': [],
+    'bird-dog': [1, 2, 3, 4],
+    'fire-hydrant': [3, 4, 5, 6, 11, 12],
+    'dead-bug': [1, 2, 3, 4, 5],
+    'leg-raise-bent': [1, 2],
+    'supine-pelvic-tilt': [1, 6, 7, 8],
+    'side-plank-knees': [1, 2, 3],
+    'scapular-pushup': [1, 2, 4],
+    'mountain-climber-slow': [1, 2, 3, 4],
+  } as const;
+  for (const id of Object.keys(contacts) as (keyof typeof contacts)[]) {
+    const start = techniqueFrame(id, 0);
+    const peak = techniqueFrame(id, id === 'arm-circles' || id === 'skater-step' ? 0.25 : 0.5);
+    assert.notDeepEqual(start, peak, id);
+    const floor = Math.max(...start.lines.filter(l => l.tone === 'surface').map(l => l.from.y));
+    for (let i = 0; i <= 200; i++) {
+      const { lines } = techniqueFrame(id, i / 200);
+      for (const index of contacts[id]) {
+        assert(start.lines[index], id);
+        assert.deepEqual(lines[index], start.lines[index], id);
+      }
+      for (const segment of lines) {
+        if (segment.tone === 'surface') continue;
+        // The ground stroke is three units thick.
+        assert(Math.max(segment.from.y, segment.to.y) + segment.width / 2 <= floor + 1.5, id);
+      }
+      if (id === 'skater-step') {
+        const planted = lines[6]!;
+        assert.deepEqual(planted, start.lines[planted.from.x < 150 ? 6 : 3]);
+        assert.equal(planted.to.y + planted.width / 2, floor);
+      }
+    }
+    if (id === 'side-plank-knees') {
+      const knee = peak.lines[3]!.from;
+      assert.equal(peak.hip.x, (peak.shoulder.x + knee.x) / 2);
+      assert.equal(peak.hip.y, (peak.shoulder.y + knee.y) / 2);
+    }
+  }
+});
