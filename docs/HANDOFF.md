@@ -1,3 +1,12 @@
+# Draft checkpoint — equipment and full-week previews after #66
+
+See [equipment guides](EQUIPMENT_GUIDES.md) for the paired audit,
+technique references and all 35 remaining text-only movements.
+The 18 additional guides are available inside active sessions. The
+generator, saved data, restrictions and reward calculations are unchanged.
+The synthetic audit covers six presets. Native checks use a separate
+disposable test branch. No release or production update was prepared.
+
 # Draft checkpoint — everyday training after #65
 
 Based on `b7f681f` (the foot and hand contact fixes on #65). No release or
