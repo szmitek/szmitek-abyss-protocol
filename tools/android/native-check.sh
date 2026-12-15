@@ -67,7 +67,9 @@ echo 'Preparing disposable AOSP emulator' >&3
 image='system-images;android-34;default;x86_64'
 sdkmanager --install "$image" emulator
 echo 'Creating temporary AVD' >&3
-avdmanager create avd --name smoke --package "$image" --device pixel_6 <<<no
+export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+mkdir -p "$ANDROID_AVD_HOME"
+avdmanager create avd --name smoke --package "$image" --device pixel_6 --path "$ANDROID_AVD_HOME/smoke.avd" <<<no
 # Allow only the hosted runner user to use its own VM's accelerator.
 if [[ -c /dev/kvm && ! -w /dev/kvm ]]; then
   if command -v setfacl; then
@@ -79,9 +81,12 @@ fi
 echo 'Checking VM acceleration' >&3
 emulator -accel-check
 # Keep the test disk small. This AVD was just created on the empty runner.
-config="$HOME/.android/avd/smoke.avd/config.ini"
+echo 'Configuring AVD storage' >&3
+config="$ANDROID_AVD_HOME/smoke.avd/config.ini"
 sed -i '/^disk.dataPartition.size/d' "$config"
 echo 'disk.dataPartition.size=2G' >> "$config"
+echo 'Locating the new AVD' >&3
+emulator -list-avds | grep -Fx smoke
 device() { adb -s emulator-5554 "$@"; }
 adb start-server
 trap 'device emu kill || true' EXIT
