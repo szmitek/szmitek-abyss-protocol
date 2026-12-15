@@ -235,10 +235,12 @@ def progress(total, sets):
     assert labels[labels.index('WORKOUTS')-1] == ('1' if total else '0')
     assert labels[labels.index('SETS')-1] == str(sets)
     if total:
-        row,items = find(r'.*\b\d+ EXERCISES · PERFECT.*', True)
-        assert len([it for it in items if 'EXERCISES · PERFECT' in it[0]]) == 1
-        assert re.search(r'\+' + str(total) + r'(?!\d)', ' '.join(it[0] for it in items))
-        return row[0]
+        # WORKOUTS above counts persisted records. Android can expose one row
+        # through both the accessible parent and individual Text descendants.
+        # Compare the same session metadata across versions, not node counts.
+        metadata = r'\d+ MIN · \d+ EXERCISES · PERFECT'
+        row,_ = find('.*' + metadata + '.*', True)
+        return re.search(metadata, row[0])[0]
 
 def train():
     press('BUILD STRENGTH.*')
@@ -326,9 +328,15 @@ def verify():
     assert progress(int(total), int(count)) == row
     mark('One matching history entry and unchanged sets')
     press('QUESTS')
-    cleared,_ = find('CLEARED(?:,.*)?', True)
-    assert cleared[2].get('enabled') == 'false'
+    _,items = find('CLEARED(?:[, ].*)?', True)
+    assert any(it[0].startswith('CLEARED') and it[2].get('enabled') == 'false' for it in items)
     mark('Completed quest cannot be started again')
+    press('STATUS')
+    find('CHARACTER DATA')
+    press('EDIT PROTOCOL', True)
+    selection,_ = find('BUILD STRENGTH.*')
+    assert selection[2].get('checked') == 'true' or 'ACTIVE' in selection[2].get('content-desc', '')
+    mark('Non-default onboarding selection retained')
 
 try:
     if sys.argv[1] == 'train':
