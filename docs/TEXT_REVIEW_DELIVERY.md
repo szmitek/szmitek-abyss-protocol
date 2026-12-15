@@ -47,6 +47,28 @@ the test preserves the decision, even after repeated taps or status reads.
 requires fresh consent and begins undecided. The plan has no AppStore,
 workout history, XP, storage or backup connection.
 
+## Missing equipment in the next fictional session
+
+From the same **Test Analysis · Fictional Data** screen, choose a scenario
+before consent. Switching generates a new request ID, preview and quote.
+After consent, withdraw it to switch. After submission, only **Exit Test**
+or leaving Arc Review allows a new test.
+
+- **Try Missing Dumbbells** uses four sample goblet squat workouts with a
+  6 kg dumbbell. The next session has bodyweight equipment only. Inspect
+  the JSON, agree and run the test. The local coach follows the validated
+  volume comparison to the last workout. It explains the missing equipment
+  and offers **Dumbbell Goblet Squat → Bodyweight Squat** at 2 × 11.
+  Acceptance changes just that exercise in memory. Rejection retains the
+  goblet squat. Neither action changes recorded loads or repetitions.
+- **Try Excluded Substitute** adds a local exclusion for Bodyweight Squat.
+  The preview identifies this restriction outside the mock payload.
+  Expect **No suitable substitute** with no decision buttons. The demo
+  considers only this squat pair. It also checks equipment in both the
+  snapshot and sample profile, target bounds, safety and movement checks.
+- **Try Last Set Too Hard** restores the original wall push-up example
+  before consent. One test can offer at most one change.
+
 ## Offline transport and recovery
 
 The in-memory ledger in `src/domain/textDelivery.ts` is also used by the
