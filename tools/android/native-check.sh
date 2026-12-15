@@ -8,11 +8,11 @@ package=app.abyssprotocol.smoketest
 
 if [[ $1 == build ]]; then
   version=24
-  source_sha=537ce03d8fa4e150bbe274d02d20ad86c9606b9e
+  source_sha=95d735d1de403bc799b815b9a163f730d5b98347
   echo 'Checking out only the verified guide sources' >&3
   git fetch -q --depth=1 https://github.com/szmitek/szmitek-abyss-protocol.git "$source_sha"
   test "$(git rev-parse FETCH_HEAD)" = "$source_sha"
-  test "$(git rev-parse "FETCH_HEAD^{tree}")" = "f016768ed98f34cede4af9aa146fa7be702e5a06"
+  test "$(git rev-parse "FETCH_HEAD^{tree}")" = "b541c325b3c7df1462f5037726971eb53945692c"
   work=$(mktemp -d "$RUNNER_TEMP/native-$version.XXXXXX")
     git archive "$source_sha" -- App.tsx app.json assets expo-env.d.ts index.ts package.json package-lock.json src tsconfig.json | tar -x -C "$work"
     if git cat-file -e "$source_sha:metro.config.mjs" 2>/dev/null; then
@@ -246,6 +246,8 @@ def train():
     press('DAILY.*')
     press('CONTINUE')
     press('DUMBBELLS.*', True)
+    selected, _ = find('DUMBBELLS.*')
+    assert selected[2].get('checked') == 'true' or 'ACTIVE' in selected[2].get('content-desc','')
     press('AWAKEN SYSTEM')
     mark('Checking onboarding and movement baseline')
     find('PAIN DURING MOVEMENT')
@@ -288,6 +290,7 @@ def train():
         press('SHOW ' + first + '( POSITION)?')
         press('PLAY MOTION')
         find('STOP PREVIEW')
+        mark('Animated preview opened')
         press('STOP PREVIEW')
         find('PLAY MOTION')
         adb('shell','settings','put','global','transition_animation_scale','0')
@@ -311,13 +314,18 @@ def train():
                          60 < (it[1][1]+it[1][3])/2 < 2350), None)
         # A tap can miss a partly visible control. Only completion feedback
         # ends the workout. Compare actual recorded sets with the initial plan.
-        if match('PERFECT') and any(it[0] == 'ENERGY ACQUIRED' for it in items):
+        if any(it[0] == 'ALL SETS LOGGED' for it in items):
             break
+        header = match(r'\d+ / \d+ SETS')
         skip = match('SKIP RECOVERY')
         timer = match(r'START \d+ SEC TIMER')
         complete = match('SET COMPLETE|COMPLETE QUEST')
-        goblet = match('DUMBBELL GOBLET SQUAT')
-        floor = match('DUMBBELL FLOOR PRESS')
+        # Exercise names also appear in the next-exercise area. Use only
+        # the title directly below the set counter, then verify the still.
+        def active_title(name):
+            return header and any(it[0] == name and it[1][1] < 850 for it in items)
+        goblet = active_title('DUMBBELL GOBLET SQUAT')
+        floor = active_title('DUMBBELL FLOOR PRESS')
         weight = next((it for it in items if it[2].get('class')=='android.widget.EditText' and
                        'WEIGHT IN KILOGRAMS' in it[2].get('content-desc','').upper() and it[1][3]-it[1][1] >= 32), None)
         if not weight:
@@ -325,6 +333,9 @@ def train():
             weight = next((it for it in items if it[2].get('class')=='android.widget.EditText' and
                            it[0]=='CHOOSE YOUR LOAD' and it[1][3]-it[1][1] >= 32),None)
         effort = match('PERFECT')
+        if turn in (25,55,85):
+            for hit,label in [(header,'At workout header'),(weight,'Load field visible'),(effort,'Effort choice visible'),(complete,'Complete action visible'),(skip,'Recovery action visible'),(timer,'Timer visible'),(match('STOP PREVIEW'),'Preview active')]:
+                if hit: mark(label)
         if skip:
             effort_tapped = False
             touch(skip)
@@ -333,16 +344,17 @@ def train():
             preview('squat','STAND','SQUAT')
         elif floor and 'floor' not in guided:
             preview('floor','LOWER','PRESS')
-        elif weight and not re.fullmatch(r'\d+(\.\d+)?',weight[2].get('text','')):
+        elif weight and weight[2].get('enabled')!='false' and not re.fullmatch(r'\d+(\.\d+)?',weight[2].get('text','')):
             touch(weight)
             adb('shell','input','text','2')
             time.sleep(.6)
             if b'mInputShown=true' in adb('shell','dumpsys','input_method'):
                 adb('shell','input','keyevent','4')
             time.sleep(.6)
-        elif effort and not effort_tapped and not any(it[0]=='ENERGY ACQUIRED' for it in items):
+        elif effort and not effort_tapped:
             touch(effort)
             effort_tapped = True
+            time.sleep(.4)
         elif timer:
             touch(timer)
             time.sleep(int(timer[0].split()[1])+4)
@@ -350,7 +362,10 @@ def train():
             touch(complete)
             effort_tapped = False
             if complete[0] == 'SET COMPLETE':
-                top()
+                # Stay near the recovery button. Go to the title after skipping.
+                time.sleep(.8)
+                if not any(it[0]=='SKIP RECOVERY' for it in screen()):
+                    top()
             if complete[0] == 'COMPLETE QUEST':
                 mark('Final set action requested')
         else:
@@ -361,12 +376,12 @@ def train():
     mark('Submitting feedback and checking completion reward')
     reward,_ = find(r'\+\d+ XP')
     press('PERFECT')
-    find('RETURN TO SYSTEM', True)
+    find('WORKOUT SAVED ON DEVICE')
     report,_ = find(r'\+\d+ XP')
     assert reward[0] == report[0]
     total = int(report[0][1:].split()[0])
     assert 0 < total < 200
-    press('RETURN TO SYSTEM')
+    press('RETURN TO SYSTEM', True)
     mark('Comparing reward with the balance on Status')
     assert status_xp() == total
     mark('Verifying one completed history entry and matching set count')
