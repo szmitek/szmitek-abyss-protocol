@@ -5,7 +5,7 @@ import type { Exercise } from '../../domain/types.ts';
 import { hasSprite, type SpriteId } from '../../domain/rig/guideAvailability.ts';
 import { POSES } from '../../domain/rig/poses.ts';
 import { watchMotion } from '../../domain/rig/preview.ts';
-import { hasTechnique, TECHNIQUES, type TechniqueId } from '../../domain/rig/technique.ts';
+import { hasTechnique, TECHNIQUES } from '../../domain/rig/technique.ts';
 import { TechniqueFigure } from './TechniqueFigure.tsx';
 import { colors, radius, spacing } from '../theme.ts';
 import { ExerciseMotion } from './ExerciseMotion.tsx';
@@ -84,18 +84,15 @@ export function ExerciseGuide({ exercise, paused = false }: { exercise: Exercise
     };
   }, []);
 
-  const pose = POSES[exercise.id];
-  const guide = hasSprite(exercise.id) ? GUIDE_ASSETS[exercise.id] : undefined;
-  if (hasTechnique(exercise.id)) {
-    return <MovementPreview key={exercise.id} id={exercise.id} allowed={allowed && !paused} />;
-  }
-  if (pose) return <ExerciseMotion key={exercise.id} pose={pose} paused={paused || !allowed} />;
-  if (!guide) return <GuideUnavailable exercise={exercise} />;
-  return <FrameGuide key={exercise.id} exercise={exercise} guide={guide} paused={paused || !allowed} />;
+  return <MovementPreview key={exercise.id} exercise={exercise} allowed={allowed && !paused} />;
 }
 
-function MovementPreview({ id, allowed }: { id: TechniqueId; allowed: boolean }) {
-  const steps = TECHNIQUES[id];
+function MovementPreview({ exercise, allowed }: { exercise: Exercise; allowed: boolean }) {
+  const id = exercise.id;
+  const pose = POSES[id];
+  const guide = hasSprite(id) ? GUIDE_ASSETS[id] : undefined;
+  const technique = hasTechnique(id) ? TECHNIQUES[id] : undefined;
+  const steps = technique ?? pose?.phases ?? guide?.phases;
   const [playing, setPlaying] = useState(false);
   const [phase, setPhase] = useState<0 | 1>(0);
   const moving = playing && allowed;
@@ -103,9 +100,16 @@ function MovementPreview({ id, allowed }: { id: TechniqueId; allowed: boolean })
     if (!allowed) setPlaying(false);
   }, [allowed]);
 
+  if (!steps) return <GuideUnavailable exercise={exercise} />;
+  // Keep the existing renderer priority. All three formats share the same
+  // manual phase controls, even if playback is disabled by the OS.
+  const figure = hasTechnique(id) && id !== 'bodyweight-squat'
+    ? <TechniqueFigure id={id} moving={moving} phase={phase} />
+    : pose ? <ExerciseMotion pose={pose} paused={!moving} still={phase} />
+    : guide ? <FrameGuide exercise={exercise} guide={guide} paused={!moving} still={phase} />
+    : null;
   return <View>
-    {id === 'bodyweight-squat' ? <ExerciseMotion pose={POSES[id]!} paused={!moving} still={phase} />
-      : <TechniqueFigure id={id} moving={moving} phase={phase} />}
+    {figure}
     <View style={styles.controls}>
       <Pressable accessibilityRole="button" accessibilityLabel={moving ? 'Stop preview' : `Show ${steps[phase === 0 ? 1 : 0]} position`}
         onPress={() => {
@@ -118,21 +122,23 @@ function MovementPreview({ id, allowed }: { id: TechniqueId; allowed: boolean })
         <Text style={styles.controlText}>PLAY MOTION</Text>
       </Pressable> : null}
     </View>
-    <Text style={styles.instructions}>{steps[2]}</Text>
+    {technique ? <Text style={styles.instructions}>{technique[2]}</Text> : null}
   </View>;
 }
 
-function FrameGuide({ exercise, guide, paused }: { exercise: Exercise; guide: GuideAsset; paused: boolean }) {
+function FrameGuide({ exercise, guide, paused, still }: { exercise: Exercise; guide: GuideAsset; paused: boolean; still: 0 | 1 }) {
   const [cursor, setCursor] = useState(0);
   useEffect(() => {
-    if (paused) return;
+    if (paused) { setCursor(0); return; }
     const timer = setInterval(() => {
       setCursor((current) => (current + 1) % guide.sequence.length);
     }, guide.frameDurationMs);
     return () => clearInterval(timer);
   }, [guide, paused]);
 
-  const frame = guide.sequence[cursor % guide.sequence.length] ?? 0;
+  // Use the peak frame in the first direction. Cat-cow spans the full sheet.
+  const peak = guide.secondPhaseStartFrame === undefined ? 3 : guide.columns * guide.rows - 1;
+  const frame = paused ? still * peak : (guide.sequence[cursor % guide.sequence.length] ?? 0);
   const column = frame % guide.columns;
   const row = Math.floor(frame / guide.columns);
   const activePhase = guide.secondPhaseStartFrame === undefined
@@ -141,10 +147,10 @@ function FrameGuide({ exercise, guide, paused }: { exercise: Exercise; guide: Gu
   const framesPerSecond = Math.round(1000 / guide.frameDurationMs);
 
   return (
-    <View accessibilityLabel={`Frame animated movement guide for ${exercise.name}`} style={styles.root}>
+    <View accessibilityLabel={`Movement guide for ${exercise.name}`} style={styles.root}>
       <View style={styles.guideHeader}>
         <Text style={styles.guideHeaderText}>MOTION ARCHIVE</Text>
-        <Text style={styles.guideHeaderMeta}>{paused ? 'PAUSED' : `${framesPerSecond} FPS LOOP`}</Text>
+        <Text style={styles.guideHeaderMeta}>{paused ? 'STATIC' : `${framesPerSecond} FPS LOOP`}</Text>
       </View>
 
       <View pointerEvents="none" style={styles.motionField}>

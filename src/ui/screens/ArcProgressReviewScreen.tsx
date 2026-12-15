@@ -38,7 +38,7 @@ export function ArcProgressReviewScreen({ onBack }: { onBack: () => void }) {
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => { controller.current?.abort(); }, [revision]);
   const generate = async () => {
-    if (!bundle) return;
+    if (!demoEnabled || !bundle) return;
     controller.current?.abort();
     const request = new AbortController(); controller.current = request;
     setBusyRevision(revision); setResult(null);
@@ -53,16 +53,18 @@ export function ArcProgressReviewScreen({ onBack }: { onBack: () => void }) {
   if (demoEnabled && demoOpen) return <ArcDemoScreen resume={savedDemo}
     onBack={session => { setSavedDemo(session); setDemoOpen(false); }} />;
   if (textPreviewOpen && bundle) return <TextArcPreviewScreen input={bundle.input} onBack={() => setTextPreviewOpen(false)} />;
-  if (selected && bundle) return <Screen eyebrow="LOCAL SOURCE EVIDENCE" title="Review evidence" subtitle={MOCK_REVIEW_LABEL}>
+  if (selected && bundle) return <Screen eyebrow="LOCAL SOURCE EVIDENCE" title="Review evidence" subtitle="Calculated from local records.">
     <EvidenceDetail key={selected.id} evidence={selected} registry={bundle.evidence} onSelect={setSelectedEvidence} onClose={() => setSelectedEvidence(null)} />
   </Screen>;
   return <Screen eyebrow="LOCAL REVIEW" title="Arc Review" subtitle="Recorded evidence, calculated on this device.">
     <GlowButton label="BACK TO PROGRESS" variant="secondary" onPress={onBack} />
-    {demoEnabled ? <GlowButton label={savedDemo ? 'RESUME TEST · CHECK STATUS' : 'TEST ANALYSIS · FICTIONAL DATA'} onPress={() => setDemoOpen(true)} /> : null}
-    <SystemPanel eyebrow="OFFLINE PREVIEW" title="Development mock" accent="purple">
-      <Text style={styles.notice}>{MOCK_REVIEW_LABEL}</Text>
-      <Text style={styles.text}>No AI model, uploads, photo analysis or plan changes. Run the mock to preview the report format. The result stays on this screen; leaving or restarting clears it. Your original records remain saved.</Text>
-    </SystemPanel>
+    {demoEnabled ? <>
+      <GlowButton label={savedDemo ? 'RESUME TEST · CHECK STATUS' : 'TEST ANALYSIS · FICTIONAL DATA'} onPress={() => setDemoOpen(true)} />
+      <SystemPanel eyebrow="OFFLINE PREVIEW" title="Development mock" accent="purple">
+        <Text style={styles.notice}>{MOCK_REVIEW_LABEL}</Text>
+        <Text style={styles.text}>No AI model, uploads, photo analysis or plan changes. Run the mock to preview the report format. The result stays on this screen; leaving or restarting clears it. Your original records remain saved.</Text>
+      </SystemPanel>
+    </> : null}
     <SystemPanel eyebrow="FOUR-WEEK TRAINING CYCLES" title="Choose an arc">
       {arcs.length === 0 ? <Text style={styles.text}>Complete your baseline movement checks to start the first arc. Training does not require an AI report.</Text> : arcs.map(arc => <GlowButton key={arc.id} label={`ARC ${arc.cycleNumber} · ${arc.startDateKey}${selectedArc?.id === arc.id ? ' · SELECTED' : ''}`} variant="secondary" onPress={() => { setChosenArc(arc.id); setSelectedEvidence(null); setFactLimit(12); }} />)}
     </SystemPanel>
@@ -79,25 +81,27 @@ export function ArcProgressReviewScreen({ onBack }: { onBack: () => void }) {
         <Text style={styles.text}>These boundary checks may be outside the training window. They remain subjective self-reports.</Text>
       </SystemPanel>
       <GlowButton label="INSPECT TEXT AI DATA · OFFLINE" variant="secondary" onPress={() => setTextPreviewOpen(true)} />
-      <GlowButton label={busy ? 'PREPARING LOCAL REVIEW' : 'RUN DEVELOPMENT MOCK'} disabled={busy} onPress={() => { void generate(); }} />
-      {busy ? <GlowButton label="CANCEL REVIEW" variant="secondary" onPress={() => { controller.current?.abort(); setBusyRevision(null); }} /> : null}
-      {result && result.revision !== revision ? <Text style={styles.notice}>Data or period changed. The previous result is no longer current. Run the mock again.</Text> : null}
-      {current && !current.ok ? <Text accessibilityRole="alert" style={styles.notice}>{current.error.message} No report is displayed. You can retry.</Text> : null}
-      {current?.ok ? <SystemPanel eyebrow="VALIDATED MOCK OUTPUT" title={current.data.status === 'insufficient_evidence' ? 'Insufficient evidence' : 'Preview ready'}>
-        <Text style={styles.notice}>{MOCK_REVIEW_LABEL}</Text>
-        <Text style={styles.text}>{current.data.summary}</Text>
-        <Text style={styles.text}>FACT = recorded/calculated. OBSERVATION = pattern. HYPOTHESIS = possible explanation. RECOMMENDATION = proposed action. Format and references were checked; this is not a clinical assessment.</Text>
-        {current.data.claims.length === 0 ? <Text style={styles.text}>No supported claims. Missing records do not mean good recovery or successful training.</Text> : current.data.claims.map((claim) => <View key={claim.id} style={styles.entry}>
-          <Text style={styles.notice}>{claim.type} · {claim.topic}</Text>
-          <Text style={styles.text}>{claim.text}</Text>
-          <Text style={styles.text}>Confidence: {claim.confidence.level} — {claim.confidence.reason}</Text>
-          <Text style={styles.text}>Limitations: {claim.limitations.length ? claim.limitations.join(' ') : 'None supplied; evidence may still be incomplete.'}</Text>
-          {claim.alternatives.length ? <Text style={styles.text}>Alternatives: {claim.alternatives.join(' ')}</Text> : null}
-          {claim.evidenceIds.map((id) => <GlowButton key={id} label={`EVIDENCE: ${bundle.evidence.get(id)!.title}`} variant="secondary" onPress={() => setSelectedEvidence(id)} />)}
-        </View>)}
-        {current.data.questions.map((question, index) => <Text key={index} style={styles.text}>Question: {question}</Text>)}
-        <Text style={styles.text}>Proposed changes: none. The mock does not choose priorities or prescribe exercises. Accept/Reject will become available only after proposal validation is implemented. Your existing local arc directive is unchanged.</Text>
-      </SystemPanel> : null}
+      {demoEnabled ? <>
+        <GlowButton label={busy ? 'PREPARING LOCAL REVIEW' : 'RUN DEVELOPMENT MOCK'} disabled={busy} onPress={() => { void generate(); }} />
+        {busy ? <GlowButton label="CANCEL REVIEW" variant="secondary" onPress={() => { controller.current?.abort(); setBusyRevision(null); }} /> : null}
+        {result && result.revision !== revision ? <Text style={styles.notice}>Data or period changed. The previous result is no longer current. Run the mock again.</Text> : null}
+        {current && !current.ok ? <Text accessibilityRole="alert" style={styles.notice}>{current.error.message} No report is displayed. You can retry.</Text> : null}
+        {current?.ok ? <SystemPanel eyebrow="VALIDATED MOCK OUTPUT" title={current.data.status === 'insufficient_evidence' ? 'Insufficient evidence' : 'Preview ready'}>
+          <Text style={styles.notice}>{MOCK_REVIEW_LABEL}</Text>
+          <Text style={styles.text}>{current.data.summary}</Text>
+          <Text style={styles.text}>FACT = recorded/calculated. OBSERVATION = pattern. HYPOTHESIS = possible explanation. RECOMMENDATION = proposed action. Format and references were checked; this is not a clinical assessment.</Text>
+          {current.data.claims.length === 0 ? <Text style={styles.text}>No supported claims. Missing records do not mean good recovery or successful training.</Text> : current.data.claims.map((claim) => <View key={claim.id} style={styles.entry}>
+            <Text style={styles.notice}>{claim.type} · {claim.topic}</Text>
+            <Text style={styles.text}>{claim.text}</Text>
+            <Text style={styles.text}>Confidence: {claim.confidence.level} — {claim.confidence.reason}</Text>
+            <Text style={styles.text}>Limitations: {claim.limitations.length ? claim.limitations.join(' ') : 'None supplied; evidence may still be incomplete.'}</Text>
+            {claim.alternatives.length ? <Text style={styles.text}>Alternatives: {claim.alternatives.join(' ')}</Text> : null}
+            {claim.evidenceIds.map((id) => <GlowButton key={id} label={`EVIDENCE: ${bundle.evidence.get(id)!.title}`} variant="secondary" onPress={() => setSelectedEvidence(id)} />)}
+          </View>)}
+          {current.data.questions.map((question, index) => <Text key={index} style={styles.text}>Question: {question}</Text>)}
+          <Text style={styles.text}>Proposed changes: none. The mock does not choose priorities or prescribe exercises. Accept/Reject will become available only after proposal validation is implemented. Your existing local arc directive is unchanged.</Text>
+        </SystemPanel> : null}
+      </> : null}
       <SystemPanel eyebrow="ARC APP FACTS" title="Facts & source records">
         <Text style={styles.text}>Unavailable values stay unavailable. A recorded zero is shown as zero. Numbers describe logs, not diagnoses or body composition.</Text>
         {facts.slice(0, factLimit).map((f) => <View key={f.id} style={styles.entry}>

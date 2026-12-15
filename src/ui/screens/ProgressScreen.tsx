@@ -67,7 +67,7 @@ export function ProgressScreen({ profile, history }: { profile: UserProfile; his
       <GlowButton label="COMPARE CHECKS, PHOTOS & WELLBEING" onPress={() => setEvidenceOpen(true)} />
       <GlowButton label="BODY MEASUREMENTS" onPress={() => setBodyOpen(true)} />
       <GlowButton label="WEEKLY SUMMARY · OFFLINE" onPress={() => setWeeklyReviewOpen(true)} />
-      <GlowButton label="ARC REVIEW · DEVELOPMENT MOCK" onPress={() => setArcProgressOpen(true)} />
+      <GlowButton label="ARC REVIEW · OFFLINE" onPress={() => setArcProgressOpen(true)} />
       <ActivityPanel weeks={weeks} />
       <SystemPanel eyebrow="PROGRESSION SIGNALS" title={insights.length ? 'Exercise development' : 'Awaiting data'}>
         <Text style={styles.explanation}>Inspect every exercise you have completed. Targets reflect logged prescriptions; a higher target alone does not prove improved technique.</Text>

@@ -18,7 +18,7 @@ interface QuestBriefingProps {
 }
 
 export function QuestBriefing({ visible, plan, profile, history, onAccept, onClose }: QuestBriefingProps) {
-  if (!plan) return null;
+  if (!plan || plan.kind !== 'training' || !plan.exercises.length) return null;
   const recap = visible ? buildQuestRecap(plan, profile, history) : null;
   const bodyweightOnly = plan.exercises.every(({ exercise }) =>
     exercise.requiredEquipment.length === 1 && exercise.requiredEquipment[0] === EQUIPMENT.NONE,

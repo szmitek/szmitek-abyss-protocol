@@ -67,8 +67,8 @@ export function QuestsScreen({ snapshot, onBeginDaily, onBeginRankTrial, onOpenR
           </View>
         ))}
         <GlowButton
-          label={directiveReview ? 'REVIEW CORRECTIVE PROFILE' : readinessRequired ? 'SYNC DAILY READINESS' : readinessHold || readinessRecovery ? 'REVIEW DAILY READINESS' : safetyHold ? 'PROTOCOL SEALED' : reassessmentDue ? 'BEGIN PLAYER RE-SCAN' : recoveryDay ? 'RECOVERY ACTIVE' : quest?.status === 'complete' ? 'CLEARED' : snapshot.activeWorkout ? 'RESUME QUEST' : 'BEGIN QUEST'}
-          disabled={!directiveReview && !readinessRequired && !readinessHold && !readinessRecovery && quest?.status === 'complete' && !reassessmentDue}
+          label={!quest ? 'SCANNING…' : directiveReview ? 'REVIEW CORRECTIVE PROFILE' : readinessRequired ? 'SYNC DAILY READINESS' : readinessHold || readinessRecovery ? 'REVIEW DAILY READINESS' : safetyHold ? 'PROTOCOL SEALED' : reassessmentDue ? 'BEGIN PLAYER RE-SCAN' : recoveryDay ? 'RECOVERY ACTIVE' : quest?.status === 'complete' ? 'CLEARED' : snapshot.activeWorkout ? 'RESUME QUEST' : 'BEGIN QUEST'}
+          disabled={!quest || (!directiveReview && !readinessRequired && !readinessHold && !readinessRecovery && quest?.status === 'complete' && !reassessmentDue)}
           onPress={directiveReview ? onOpenCorrectiveProfile : readinessRequired || readinessHold || readinessRecovery ? onOpenReadiness : reassessmentDue ? onOpenArcReassessment : onBeginDaily}
           style={styles.button}
         />
