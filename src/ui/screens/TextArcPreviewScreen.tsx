@@ -1,14 +1,13 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { WeeklyReviewInput } from '../../domain/aiContracts.ts';
-import { prepareTextArcPreview } from '../../domain/textArcPreview.ts';
+import { prepareTextArcPreview, type TextArcPreview } from '../../domain/textArcPreview.ts';
 import { GlowButton } from '../components/GlowButton.tsx';
 import { Screen } from '../components/Screen.tsx';
 import { SystemPanel } from '../components/SystemPanel.tsx';
 import { colors, spacing } from '../theme.ts';
 
 export function TextArcPreviewScreen({ input, onBack }: { input: WeeklyReviewInput; onBack: () => void }) {
-  const [expanded, setExpanded] = useState(false);
   const result = useMemo(() => {
     try { return { preview: prepareTextArcPreview(input), error: null }; }
     catch { return { preview: null, error: 'Cannot prepare a safe text-only snapshot for this arc.' }; }
@@ -23,40 +22,48 @@ export function TextArcPreviewScreen({ input, onBack }: { input: WeeklyReviewInp
       <Text style={styles.warning}>AI analysis remains disabled. Provider, maximum price and retention policy have not been configured.</Text>
     </SystemPanel>
     {result.error || !data || !preview ? <Text accessibilityRole="alert" style={styles.warning}>{result.error ?? 'Review unavailable.'} Return to your local Arc Review; training is unaffected.</Text> : <>
-      <SystemPanel eyebrow="SELECTED SNAPSHOT" title={'Arc ' + data.arcContext!.cycleNumber}>
-        <Info label="TRAINING WINDOW" value={data.period.from + ' – ' + data.period.to} />
-        <Info label="TIME ZONE" value={data.period.timeZone} />
-        <Info label="ARC STATE" value={data.arcContext!.state.replaceAll('_', ' ')} />
-        <Info label="REQUEST ID" value={data.requestId} />
-        <Info label="UTF-8 PAYLOAD SIZE" value={preview.byteLength + ' bytes (max 262144)'} />
-      </SystemPanel>
-      <SystemPanel eyebrow="DATA CATEGORIES" title="Included in this draft">
-        <Info label="TRAINING SESSIONS" value={String(data.training.length)} />
-        <Info label="EXERCISE EXPOSURES" value={String(data.exerciseExposures.length)} />
-        <Info label="CALCULATED FACTS" value={String(data.facts.length)} />
-        <Info label="WELLBEING ENTRIES" value={String(data.wellbeing.length)} />
-        <Info label="MOVEMENT TESTS" value={String(data.tests.records.length)} />
-        <Info label="BODY MEASUREMENTS" value={String(data.body.records.length)} />
-        <Text style={styles.copy}>Actual recorded sets, effort, goals, current equipment, movement results and any recorded wellbeing values can be included. Expand the full JSON below to inspect their exact contents, including personal notes.</Text>
-      </SystemPanel>
-      <SystemPanel eyebrow="PRIVACY SCOPE" title="Excluded from this draft">
-        <Text style={styles.copy}>No image pixels, local photo paths or photo identifiers. The photo manifest is empty. No previous AI conclusions, device credentials or API keys are included.</Text>
-        <Text style={styles.copy}>This is a text-only preview. Your local posture archive is not accessed.</Text>
-      </SystemPanel>
-      <SystemPanel eyebrow="EXACT CANDIDATE REQUEST" title="Inspect complete JSON">
-        <Text style={styles.copy}>The following string is the canonical candidate request. It is not encrypted, saved or transmitted by this screen. It will be regenerated if the underlying arc data changes.</Text>
-        <GlowButton
-          label={expanded ? 'HIDE COMPLETE JSON' : 'SHOW COMPLETE JSON'}
-          variant="secondary"
-          onPress={() => setExpanded((value) => !value)}
-        />
-        {expanded ? <View style={styles.jsonBox}><Text selectable style={styles.json}>{preview.canonicalJson}</Text></View> : null}
-      </SystemPanel>
+      <TextArcSnapshot preview={preview} />
       <SystemPanel eyebrow="FUTURE ACTIVATION GATE" title="Submission unavailable" accent="purple">
         <Text style={styles.warning}>A real provider, final privacy/retention terms, a verified price quote and explicit consent will all be required before any text is sent. This preview cannot authorize a future paid request.</Text>
       </SystemPanel>
     </>}
   </Screen>;
+}
+
+export function TextArcSnapshot({ preview, demo = false }: { preview: TextArcPreview; demo?: boolean }) {
+  const [expanded, setExpanded] = useState(false);
+  const data = preview.input;
+  return <>
+    <SystemPanel eyebrow="SELECTED SNAPSHOT" title={'Arc ' + data.arcContext!.cycleNumber}>
+      <Info label="TRAINING WINDOW" value={data.period.from + ' – ' + data.period.to} />
+      <Info label="TIME ZONE" value={data.period.timeZone} />
+      <Info label="ARC STATE" value={data.arcContext!.state.replaceAll('_', ' ')} />
+      <Info label="REQUEST ID" value={data.requestId} />
+      <Info label="UTF-8 PAYLOAD SIZE" value={preview.byteLength + ' bytes (max 262144)'} />
+    </SystemPanel>
+    <SystemPanel eyebrow="DATA CATEGORIES" title="Included in this draft">
+      <Info label="TRAINING SESSIONS" value={String(data.training.length)} />
+      <Info label="EXERCISE EXPOSURES" value={String(data.exerciseExposures.length)} />
+      <Info label="CALCULATED FACTS" value={String(data.facts.length)} />
+      <Info label="WELLBEING ENTRIES" value={String(data.wellbeing.length)} />
+      <Info label="MOVEMENT TESTS" value={String(data.tests.records.length)} />
+      <Info label="BODY MEASUREMENTS" value={String(data.body.records.length)} />
+      <Text style={styles.copy}>{demo ? 'All records are fictional. No profile, personal notes or photos from your device are used.' : 'Actual recorded sets, effort, goals, current equipment, movement results and any recorded wellbeing values can be included. Expand the full JSON below to inspect their exact contents, including personal notes.'}</Text>
+    </SystemPanel>
+    <SystemPanel eyebrow="PRIVACY SCOPE" title="Excluded from this draft">
+      <Text style={styles.copy}>No image pixels, local photo paths or photo identifiers. The photo manifest is empty. No previous AI conclusions, device credentials or API keys are included.</Text>
+      <Text style={styles.copy}>This is a text-only preview. Your local posture archive is not accessed.</Text>
+    </SystemPanel>
+    <SystemPanel eyebrow="EXACT CANDIDATE REQUEST" title="Inspect complete JSON">
+      <Text style={styles.copy}>{demo ? 'This is the exact test package. The local mock uses only the input shown here.' : 'The following string is the canonical candidate request. It is not encrypted, saved or transmitted by this screen. It will be regenerated if the underlying arc data changes.'}</Text>
+      <GlowButton
+        label={expanded ? 'HIDE COMPLETE JSON' : 'SHOW COMPLETE JSON'}
+        variant="secondary"
+        onPress={() => setExpanded((value) => !value)}
+      />
+      {expanded ? <View style={styles.jsonBox}><Text selectable style={styles.json}>{preview.canonicalJson}</Text></View> : null}
+    </SystemPanel>
+  </>;
 }
 
 function Info({ label, value }: { label: string; value: string }) {
