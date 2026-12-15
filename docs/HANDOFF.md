@@ -1,3 +1,22 @@
+# Draft checkpoint — offline Arc Review status recovery
+
+Stacked on PR #60 at `8be317c`. The opt-in synthetic demo can now return to
+Arc Review and resume a submitted operation. The separate status read carries
+only a reference. Dropped replies, timeout and repeated status checks do not
+start another analysis. The operation remains in memory within Arc Review.
+[Transport and recovery](TEXT_REVIEW_DELIVERY.md#offline-transport-and-recovery)
+describes the boundary. No external model, credential, deployment, release,
+profile write or migration is involved.
+
+Verification included 301 tests, typecheck, lint and an Android Expo export.
+A temporary React renderer exercised Progress → Arc Review → test consent →
+run and return → pending → check status → report with simulated native controls.
+It also checked validation failure, duplicate taps and exit with an unchanged
+synthetic store. Native device interaction, Android process lifecycle and
+in-place upgrade with existing data remain unverified.
+
+---
+
 # Draft checkpoint — synthetic Arc Review test
 
 Based on APK23 source at `9e34192`. The opt-in demo runs the existing offline

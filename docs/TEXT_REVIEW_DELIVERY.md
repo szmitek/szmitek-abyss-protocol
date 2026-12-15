@@ -12,23 +12,44 @@ to return to the default interface. No private configuration is required.
 2. Inspect the June 1–28 sample, expand the exact JSON and compare the SHA-256.
    The test builds four fictional workouts without receiving an AppStore snapshot.
    No photo references, credentials, files or previous reports enter the mock.
-3. Check the local provider, screen-only retention and 0 PLN maximum. Agree,
+3. Check the local provider, Arc Review session retention and 0 PLN maximum. Agree,
    withdraw consent and confirm the run button disappears. Agree again and tap
    **Run Test Once** twice. Expect a single marked test report with four sessions
    and a change from 16 to 22 recorded wall push-ups across the first and last
    sessions. This measures session volume. Recovery remains unknown.
-4. Exit and reopen. Expect a different request ID and fresh confirmation.
-   After ten minutes or the UTC month boundary, the earlier quote must fail closed.
-   Training and the saved profile remain independent of this screen.
+4. Choose **Back to Arc Review** and then **Resume Test · Check Status**.
+   The same request ID and report should reappear. **Exit Test** discards the
+   operation. Reopening the test then creates a new ID and requires fresh consent.
+5. To leave before the response arrives, choose **Run & Return to Arc Review**
+   after confirmation. Resume the test. If the adapter is still busy or the
+   response was lost, **Check Test Status** reads the same operation again.
+   The 10-minute quote expires at the UTC month boundary if that comes first.
+   Expiry blocks new execution and still allows retrieval of a submitted result.
 
-The in-memory ledger now lives in `src/domain/textDelivery.ts`. Its original
-developer entry point re-exports it. Zero-cap instances accept explicitly free
-mock quotes only. The mobile SHA-256 implementation uses `@noble/hashes` and is
-checked against the Node digest of the canonical preview. Each screen owns one
-operation. Consent can be withdrawn before submission. A synchronous claim and
-a shared promise prevent duplicate execution. Validation still passes through
-`runWeeklyReview` with networking forbidden. Invalid output and uncertain
-outcomes end that operation without retry or disclosure of provider errors.
+## Offline transport and recovery
+
+The in-memory ledger in `src/domain/textDelivery.ts` is also used by the
+developer prototype. Zero-cap instances accept explicitly free mock quotes
+only. The mobile SHA-256 implementation uses `@noble/hashes` and is checked
+against the Node digest of the canonical preview. A synchronous claim and a
+shared promise prevent duplicate execution. Consent can be withdrawn until
+the claim. No training or profile data is written.
+
+`src/data/reviewProvider.ts` composes the local adapter for each demo. The
+`ArcTransport` interface in `src/domain/arcTransport.ts` separates submission
+of the canonical package, quote and consent from status reads. A read carries
+only the operation ID, request ID and digest. The local adapter checks the
+confirmed quote and canonical bytes, then calls the existing mock-only
+`runWeeklyReview` with networking forbidden. The client verifies response
+identity, provenance, structure and evidence again, including on recovery.
+Invalid output closes the operation. Provider errors stay private.
+
+After a ten-second wait or an interrupted response, the app offers status
+lookup. Concurrent reads share one promise. The first completed or rejected
+outcome is final. Leaving the test for Arc Review keeps the operation in memory.
+**Exit Test**, leaving Arc Review for Progress or process loss discards it.
+A provider failure with no stored result can remain unresolved. No status
+check triggers another analysis.
 
 No result, consent or operation is written to storage or backups. Process loss
 ends the demo and cannot replay it. Durable recovery, authentication and any

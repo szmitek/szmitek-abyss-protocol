@@ -1,7 +1,6 @@
-import type { AIProvider, ProgressReview } from './aiContracts.ts';
+import { validateArcReceipt, type ArcOutcome, type ArcTransport } from './arcTransport.ts';
 import { prepareArcReview } from './arcProgressReview.ts';
 import { createProfile, INITIAL_SNAPSHOT } from './profile.ts';
-import { runWeeklyReview } from './reviewSession.ts';
 import { prepareTextArcPreview } from './textArcPreview.ts';
 import { confirmDelivery, OfflineDeliveryLedger, textDigest, type DeliveryConsent, type DeliveryQuote } from './textDelivery.ts';
 import type { WorkoutHistoryEntry } from './types.ts';
@@ -35,14 +34,13 @@ function syntheticArc(requestId: string) {
   return prepareTextArcPreview(input);
 }
 
-export type DemoOutcome = { status: 'completed'; report: ProgressReview }
-  | { status: 'blocked' | 'rejected_output' | 'unknown_outcome' };
+export type ArcDemo = ReturnType<typeof prepareArcDemo>;
 
 let sequence = 0;
 
-// One screen owns one operation. Reopening explicitly creates a fresh request
-// and requires new consent. No background retry or cross-launch persistence.
-export function prepareArcDemo(provider: AIProvider, clock = Date.now) {
+// One Arc Review session owns one operation. Starting a fresh test
+// requires new consent. No background retry or cross-launch persistence.
+export function prepareArcDemo(transport: ArcTransport, clock = Date.now) {
   const issuedAt = clock();
   const id = `demo:${issuedAt}:${++sequence}`;
   const preview = syntheticArc(id);
@@ -52,15 +50,17 @@ export function prepareArcDemo(provider: AIProvider, clock = Date.now) {
     id: 'quote:' + id, issuedAt, expiresAt: Math.min(issuedAt + 10 * 60_000, nextMonth), month: date.toISOString().slice(0, 7),
     maximumMicroPln: 0, freeMock: true,
     binding: { ownerId: 'demo', operationId: id, requestId: id, inputDigest: textDigest(preview.canonicalJson),
-      providerId: provider.id, model: 'none', promptVersion: 'recorded-facts.v1',
-      dataVersion: preview.contractVersion, retentionVersion: 'screen-only.v1' },
+      providerId: transport.providerId, model: 'none', promptVersion: 'recorded-facts.v1',
+      dataVersion: preview.contractVersion, retentionVersion: 'arc-review-session.v1' },
   };
   const ledger = new OfflineDeliveryLedger(0, 0);
   ledger.registerQuote(quote);
   Object.freeze(quote.binding);
   Object.freeze(quote);
   Object.freeze(preview);
-  let pending: Promise<DemoOutcome> | undefined;
+  let pending: Promise<ArcOutcome> | undefined;
+  let reading: Promise<ArcOutcome> | undefined;
+  let terminal: ArcOutcome | undefined;
   let active: DeliveryConsent | null = null;
   function confirm() {
     if (pending) throw new Error('This test was already submitted.');
@@ -71,33 +71,65 @@ export function prepareArcDemo(provider: AIProvider, clock = Date.now) {
     if (!pending) active = null;
   }
 
-  async function execute(input: typeof preview.input): Promise<DemoOutcome> {
-    const result = await runWeeklyReview(provider, input);
-    if (!result.ok && result.error.code !== 'invalid_output') {
-      ledger.markUnknown('demo', id);
-      return { status: 'unknown_outcome' };
-    }
-    ledger.recordOutcome('demo', id, id, result.ok ? 'completed' : 'rejected_output', 0);
-    return result.ok ? { status: 'completed', report: result.data } : { status: 'rejected_output' };
+  const reference = Object.freeze({ operationId: id, requestId: id, inputDigest: quote.binding.inputDigest });
+
+  function current() {
+    try {
+      return transport.mode === 'mock' && transport.providerId === quote.binding.providerId &&
+        prepareTextArcPreview(preview.input).canonicalJson === preview.canonicalJson;
+    } catch { return false; }
   }
 
-  function submit(consent: DeliveryConsent | null): Promise<DemoOutcome> {
+  // An interrupted wait never releases the claim. A late status read and the
+  // original promise may race, so the first terminal decision always wins.
+  async function receive(request: () => Promise<unknown>): Promise<ArcOutcome> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let outcome: ArcOutcome;
     try {
-      if (!consent || consent !== active || provider.id !== quote.binding.providerId || provider.capabilities().mode !== 'mock') {
+      const raw = await Promise.race([request(), new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('Test wait expired.')), 10_000);
+      })]);
+      outcome = validateArcReceipt(raw, quote.binding, preview.input);
+    } catch {
+      outcome = { status: 'unknown_outcome' };
+    } finally {
+      clearTimeout(timer);
+    }
+    if (!current()) return { status: 'blocked' };
+    if (terminal) return terminal;
+    if (outcome.status === 'unknown_outcome') ledger.markUnknown('demo', id);
+    if (outcome.status === 'completed' || outcome.status === 'rejected_output') {
+      ledger.recordOutcome('demo', id, id, outcome.status, 0);
+      terminal = outcome;
+    }
+    return outcome;
+  }
+
+  function checkStatus(): Promise<ArcOutcome> {
+    if (!pending || !current()) return Promise.resolve({ status: 'blocked' });
+    if (terminal) return Promise.resolve(terminal);
+    reading ??= receive(() => transport.read(reference)).finally(() => { reading = undefined; });
+    return reading;
+  }
+
+  function submit(consent: DeliveryConsent | null): Promise<ArcOutcome> {
+    try {
+      if (!consent || consent !== active || !current()) {
         return Promise.resolve({ status: 'blocked' });
       }
-      const current = prepareTextArcPreview(preview.input);
-      if (textDigest(current.canonicalJson) !== quote.binding.inputDigest) return Promise.resolve({ status: 'blocked' });
+      if (terminal) return Promise.resolve(terminal);
       const now = clock();
       ledger.reserve('demo', quote.binding, consent, now);
       if (ledger.claimSubmission('demo', id, now)) {
         // Publish the shared promise before any adapter code can run.
-        pending = Promise.resolve().then(() => execute(current.input));
+        pending = Promise.resolve().then(() => receive(() => transport.submit({
+          quote, consent, canonicalJson: preview.canonicalJson,
+        })));
       }
       if (pending) return pending;
     } catch { /* Missing, expired or conflicting confirmation. Never expose input or adapter errors. */ }
     return Promise.resolve({ status: 'blocked' });
   }
 
-  return { preview, quote, confirm, withdraw, submit };
+  return { preview, quote, confirm, withdraw, submit, checkStatus, submitted: () => !!pending };
 }

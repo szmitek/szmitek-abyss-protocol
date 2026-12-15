@@ -1,4 +1,5 @@
 import { prepareArcReview } from '../../domain/arcProgressReview.ts';
+import type { ArcDemo } from '../../domain/arcDemo.ts';
 import { ArcDemoScreen } from './ArcDemoScreen.tsx';
 import { TextArcPreviewScreen } from './TextArcPreviewScreen.tsx';
 import { Coverage, EvidenceDetail } from '../components/ReviewEvidencePanels.tsx';
@@ -30,6 +31,7 @@ export function ArcProgressReviewScreen({ onBack }: { onBack: () => void }) {
   const [busyRevision, setBusyRevision] = useState<string | null>(null);
   const [selectedEvidence, setSelectedEvidence] = useState<string | null>(null);
   const [factLimit, setFactLimit] = useState(12);
+  const [savedDemo, setSavedDemo] = useState<ArcDemo | null>(null);
   const [demoOpen, setDemoOpen] = useState(false);
   const demoEnabled = process.env.EXPO_PUBLIC_ARC_REVIEW_DEMO === '1';
   const [textPreviewOpen, setTextPreviewOpen] = useState(false);
@@ -48,14 +50,15 @@ export function ArcProgressReviewScreen({ onBack }: { onBack: () => void }) {
   const busy = busyRevision === revision && controller.current?.signal.aborted === false;
   const selected = selectedEvidence ? bundle?.evidence.get(selectedEvidence) : undefined;
   const facts = bundle?.input.facts ?? [];
-  if (demoEnabled && demoOpen) return <ArcDemoScreen onBack={() => setDemoOpen(false)} />;
+  if (demoEnabled && demoOpen) return <ArcDemoScreen resume={savedDemo}
+    onBack={session => { setSavedDemo(session); setDemoOpen(false); }} />;
   if (textPreviewOpen && bundle) return <TextArcPreviewScreen input={bundle.input} onBack={() => setTextPreviewOpen(false)} />;
   if (selected && bundle) return <Screen eyebrow="LOCAL SOURCE EVIDENCE" title="Review evidence" subtitle={MOCK_REVIEW_LABEL}>
     <EvidenceDetail key={selected.id} evidence={selected} registry={bundle.evidence} onSelect={setSelectedEvidence} onClose={() => setSelectedEvidence(null)} />
   </Screen>;
   return <Screen eyebrow="LOCAL REVIEW" title="Arc Review" subtitle="Recorded evidence, calculated on this device.">
     <GlowButton label="BACK TO PROGRESS" variant="secondary" onPress={onBack} />
-    {demoEnabled ? <GlowButton label="TEST ANALYSIS · FICTIONAL DATA" onPress={() => setDemoOpen(true)} /> : null}
+    {demoEnabled ? <GlowButton label={savedDemo ? 'RESUME TEST · CHECK STATUS' : 'TEST ANALYSIS · FICTIONAL DATA'} onPress={() => setDemoOpen(true)} /> : null}
     <SystemPanel eyebrow="OFFLINE PREVIEW" title="Development mock" accent="purple">
       <Text style={styles.notice}>{MOCK_REVIEW_LABEL}</Text>
       <Text style={styles.text}>No AI model, uploads, photo analysis or plan changes. Run the mock to preview the report format. The result stays on this screen; leaving or restarting clears it. Your original records remain saved.</Text>

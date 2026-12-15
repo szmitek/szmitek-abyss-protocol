@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { AIProvider, WeeklyReviewInput } from '../src/domain/aiContracts.ts';
+import { offlineArcTransport } from '../src/data/offlineArcTransport.ts';
 import { prepareArcDemo } from '../src/domain/arcDemo.ts';
 import { MockAIProvider } from '../src/domain/mockAIProvider.ts';
 import { OfflineDeliveryLedger, confirmDelivery } from '../src/domain/textDelivery.ts';
@@ -19,7 +20,7 @@ function setup() {
     return analyze(input, policy);
   };
   let now = start;
-  return { demo: prepareArcDemo(provider, () => now), calls, network, provider, setTime: (t: number) => { now = t; } };
+  return { demo: prepareArcDemo(offlineArcTransport(provider, () => now), () => now), calls, network, provider, setTime: (t: number) => { now = t; } };
 }
 
 test('four synthetic weeks use the exact preview bytes, zero price and no network', async () => {
@@ -77,7 +78,7 @@ test('changed snapshot, expired quote and month rollover are blocked before disp
   assert.throws(() => demo.confirm());
   assert.equal((await demo.submit(consent)).status, 'blocked');
   assert.equal(calls.length, 0);
-  const boundary = prepareArcDemo(new MockAIProvider(), () => Date.parse('2026-06-30T23:59:00Z'));
+  const boundary = prepareArcDemo(offlineArcTransport(new MockAIProvider()), () => Date.parse('2026-06-30T23:59:00Z'));
   assert.equal(boundary.quote.expiresAt, Date.parse('2026-07-01T00:00:00Z'));
 });
 
@@ -114,7 +115,7 @@ test('cloud capability cannot pass the demo gate', async () => {
   const { provider, calls } = setup();
   const cloud: AIProvider = { ...provider, capabilities: () => ({ ...provider.capabilities(), mode: 'cloud' }),
     analyzeProgress: provider.analyzeProgress, suggestExerciseReplacement: provider.suggestExerciseReplacement };
-  const demo = prepareArcDemo(cloud);
+  const demo = prepareArcDemo(offlineArcTransport(cloud));
   assert.equal((await demo.submit(demo.confirm())).status, 'blocked');
   assert.equal(calls.length, 0);
 });
