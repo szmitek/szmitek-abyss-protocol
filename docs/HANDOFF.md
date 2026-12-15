@@ -1,3 +1,27 @@
+# Draft checkpoint — best recorded work set
+
+Stacked on #63 at `fdc5339`. Roadmap milestone 7 starts with a read-only
+statistic in **Progress → Exercise development**. Search for an exercise
+and open its history to see the record date and set number. Prescribed
+targets remain separate. The statistic is available without the demo flag.
+
+- Regular completed workouts contribute valid positive reps or seconds.
+  Loaded sets rank by kg first, then reps. Exact ties retain the first set.
+  Machine records require matching setup identity, location and label.
+- Warm-ups, return sessions, Rank Trials, legacy targets and unidentified
+  machines stay in history but cannot set a record. Opening Progress adds
+  no XP or AP and writes nothing to storage. No format change is needed.
+
+Local verification passed 320 tests, typecheck, lint and Android Expo export.
+A temporary React renderer with a synthetic store and simulated native views
+drove App → bottom navigation → Progress → search → exercise history → back
+and reopened the tab. Empty history showed zero XP. The populated fixture
+kept 35 XP, identical records and an unchanged snapshot. Two machines
+remained separate. The #63 demo decision checks also passed. Native layout
+and Android lifecycle have not been verified on an emulator or phone.
+
+---
+
 # Draft checkpoint — missing equipment in the demo coach
 
 Stacked on #62 at `82eebc0`. The [equipment scenarios](TEXT_REVIEW_DELIVERY.md#missing-equipment-in-the-next-fictional-session)
