@@ -125,15 +125,23 @@ JAVA
     if grep -q 'storeFile' app/build.gradle; then exit 1; fi
     grep -Eq "^[[:space:]]*versionCode $version[[:space:]]*$" app/build.gradle
     echo 'Compiling x86_64 candidate' >&3
-    for attempt in 1 2; do
+    for attempt in 1 2 3; do
       if ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --max-workers=2 --no-daemon --no-scan > "$RUNNER_TEMP/gradle.log" 2>&1; then break; fi
       # Never copy raw build output to the public log.
       for cause in 'No space left' 'Could not resolve' 'Java heap space' 'daemon disappeared' 'SDK location' 'license agreements' 'Execution failed for task' 'Could not GET' 'Could not HEAD' 'timed out' 'status code 429' 'status code 403' 'status code 5' 'Could not find' 'Could not determine' 'Plugin' 'Included build' 'does not exist' 'node_modules' 'Maven' 'Kotlin' 'com.facebook.react.settings' 'settings.gradle' 'toolchain' 'fooJay' 'storeFile'; do
         if grep -qiF "$cause" "$RUNNER_TEMP/gradle.log"; then echo "$cause" >&3; fi
       done
-      if [[ $attempt == 1 ]] && grep -Eiq 'Could not resolve|timed out|Could not (GET|HEAD)' "$RUNNER_TEMP/gradle.log"; then
-        echo 'Waiting before single dependency retry' >&3
-        sleep 30
+      if [[ $attempt -lt 3 ]] && grep -Eiq 'Could not resolve|timed out|Could not (GET|HEAD)' "$RUNNER_TEMP/gradle.log"; then
+        # RN's included Gradle build already targets the installed JDK 17.
+        # If its optional toolchain downloader is unavailable, use the hosted JDK.
+        settings=../node_modules/@react-native/gradle-plugin/settings.gradle.kts
+        if grep -qiF 'foojay-resolver-convention' "$RUNNER_TEMP/gradle.log" && grep -q 'foojay-resolver-convention' "$settings"; then
+          "$JAVA_HOME/bin/javac" -version | grep -q '^javac 17'
+          sed -i '/^plugins { id("org.gradle.toolchains.foojay-resolver-convention").version("1.0.0") }$/d' "$settings"
+          echo 'Using already installed JDK 17 without optional resolver in temporary Gradle build' >&3
+        fi
+        echo 'Waiting before bounded dependency retry' >&3
+        sleep "$((attempt*45))"
         continue
       fi
       exit 1
