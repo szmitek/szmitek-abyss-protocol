@@ -159,3 +159,27 @@ test('a late failure cannot overwrite a completed status read', async () => {
   assert.equal(await original, recovered);
   assert.equal(calls.analyses, 1);
 });
+
+test('array-valued FACT cannot bypass fact checking or unlock the coach on submit or recovery', async () => {
+  for (const recovered of [false, true]) {
+    const { demo, consent, transport, local, calls } = fixture();
+    function corrupt(raw: unknown) {
+      const receipt = raw as ArcReceipt;
+      assert.equal(receipt.status, 'completed');
+      Object.assign(receipt.result.data.claims[0]!, {
+        type: ['FACT'], text: 'Completed training sessions: 900 sessions.',
+      });
+      return receipt;
+    }
+    if (recovered) {
+      transport.read = async ref => corrupt(await local.read(ref));
+      assert.deepEqual(await demo.submit(consent), { status: 'unknown_outcome' });
+    } else {
+      transport.submit = async request => corrupt(await local.submit(request));
+      assert.deepEqual(await demo.submit(consent), { status: 'rejected_output' });
+    }
+    assert.deepEqual(await demo.checkStatus(), { status: 'rejected_output' });
+    assert.equal(demo.coach(), null);
+    assert.equal(calls.analyses, 1);
+  }
+});

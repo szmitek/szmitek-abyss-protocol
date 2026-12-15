@@ -103,6 +103,10 @@ function selectionReasons(exercise: Exercise, profile: UserProfile, readinessBan
   return reasons.slice(0, 2);
 }
 
+export function reducedTargetAfterDifficulty(exercise: Exercise, target: number): number {
+  return Math.max(exercise.minReps, target - (exercise.repType === 'seconds' ? 5 : 2));
+}
+
 function prescribe(exercise: Exercise, profile: UserProfile, history: WorkoutHistoryEntry[], directive: ReturnType<typeof getArcDirective>, readinessBand?: ReadinessBand): ExercisePrescription {
   const phase = directive.state?.phase;
   const previous = history.flatMap((workout) => workout.results.map((result) => ({ workout, result })))
@@ -116,7 +120,7 @@ function prescribe(exercise: Exercise, profile: UserProfile, history: WorkoutHis
     if (exercise.loading && previous[0].result.recordedSets && (!previous[1] || uniformRecordedLoad(previous[0].result) !== uniformRecordedLoad(previous[1].result))) {
       target = Math.min(target, ...previous[0].result.recordedSets.map((set) => set?.actual ?? target));
     }
-    if (previous[0].workout.perceivedDifficulty === 'too-hard') target = Math.max(exercise.minReps, target - (exercise.repType === 'seconds' ? 5 : 2));
+    if (previous[0].workout.perceivedDifficulty === 'too-hard') target = reducedTargetAfterDifficulty(exercise, target);
     const lastTwoMastered = masteredTwice(history, exercise.id, directive.evidenceStart);
     if (lastTwoMastered && readinessBand !== 'reduced' && directive.progressionAllowed) target += exercise.repType === 'seconds' ? 5 : 2;
   }
