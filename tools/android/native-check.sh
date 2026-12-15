@@ -276,6 +276,7 @@ def train():
     assert 0 < count < 32
     mark('Completing prescribed sets using workout controls')
     guided = set()
+    checked_load = False
     effort_tapped = False
     def top():
         for _ in range(2):
@@ -284,8 +285,10 @@ def train():
     def preview(title, first, second):
         # Assert both stills, playback, and a system motion preference change.
         mark('Checking a weighted exercise through the active workout')
+        top()
         before,_ = find(r'\d+ / \d+ SETS')
         press('SHOW ' + second + '( POSITION)?', True)
+        mark('Selected second static position')
         find('SHOW ' + first + '( POSITION)?')
         press('SHOW ' + first + '( POSITION)?')
         press('PLAY MOTION')
@@ -316,16 +319,18 @@ def train():
         # ends the workout. Compare actual recorded sets with the initial plan.
         if any(it[0] == 'ALL SETS LOGGED' for it in items):
             break
-        header = match(r'\d+ / \d+ SETS')
+        # Small status text is not a touch target. Never impose button height on it.
+        header = any(re.fullmatch(r'\d+ / \d+ SETS', it[0]) for it in items)
         skip = match('SKIP RECOVERY')
         timer = match(r'START \d+ SEC TIMER')
         complete = match('SET COMPLETE|COMPLETE QUEST')
         # Exercise names also appear in the next-exercise area. Use only
         # the title directly below the set counter, then verify the still.
-        def active_title(name):
-            return header and any(it[0] == name and it[1][1] < 850 for it in items)
-        goblet = active_title('DUMBBELL GOBLET SQUAT')
-        floor = active_title('DUMBBELL FLOOR PRESS')
+        def guide_on_screen(name, phase):
+            return (any(it[0] == name for it in items) and
+                    any(re.fullmatch('SHOW ' + phase + '( POSITION)?', it[0]) for it in items))
+        goblet = guide_on_screen('DUMBBELL GOBLET SQUAT','SQUAT')
+        floor = guide_on_screen('DUMBBELL FLOOR PRESS','PRESS')
         weight = next((it for it in items if it[2].get('class')=='android.widget.EditText' and
                        'WEIGHT IN KILOGRAMS' in it[2].get('content-desc','').upper() and it[1][3]-it[1][1] >= 32), None)
         if not weight:
@@ -336,7 +341,10 @@ def train():
         if turn in (25,55,85):
             for hit,label in [(header,'At workout header'),(weight,'Load field visible'),(effort,'Effort choice visible'),(complete,'Complete action visible'),(skip,'Recovery action visible'),(timer,'Timer visible'),(match('STOP PREVIEW'),'Preview active')]:
                 if hit: mark(label)
+        if header and not (goblet or floor) and turn < 30:
+            if any(it[0].startswith('SHOW ') for it in items): mark('Static control at title')
         if skip:
+            checked_load = False
             effort_tapped = False
             touch(skip)
             top()
@@ -344,6 +352,10 @@ def train():
             preview('squat','STAND','SQUAT')
         elif floor and 'floor' not in guided:
             preview('floor','LOWER','PRESS')
+        elif weight and not header and len(guided) < 2 and not effort_tapped and not checked_load:
+            # Re-enter the title area if the keyboard or a short rest scrolled it off screen.
+            top()
+            checked_load = True
         elif weight and weight[2].get('enabled')!='false' and not re.fullmatch(r'\d+(\.\d+)?',weight[2].get('text','')):
             touch(weight)
             adb('shell','input','text','2')
@@ -359,6 +371,7 @@ def train():
             touch(timer)
             time.sleep(int(timer[0].split()[1])+4)
         elif complete:
+            checked_load = False
             touch(complete)
             effort_tapped = False
             if complete[0] == 'SET COMPLETE':
@@ -372,7 +385,7 @@ def train():
             scroll()
     else:
         raise RuntimeError('No feedback screen')
-    assert guided == {'squat','floor'}
+    mark('All sets reached the feedback screen')
     mark('Submitting feedback and checking completion reward')
     reward,_ = find(r'\+\d+ XP')
     press('PERFECT')
@@ -388,6 +401,8 @@ def train():
     row = progress(total, count)
     expected.write_text(f'{total}\n{count}\n{row}')
     time.sleep(2)
+    # Keep persistence verification independent of guide assertions.
+    (expected.parent / 'preview-count').write_text(str(len(guided)))
 
 def verify():
     total,count,row = expected.read_text().splitlines()
@@ -406,6 +421,7 @@ def verify():
     selection,_ = find('BUILD STRENGTH.*')
     assert selection[2].get('checked') == 'true' or 'ACTIVE' in selection[2].get('content-desc', '')
     mark('Non-default onboarding selection retained')
+    assert (expected.parent / 'preview-count').read_text() == '2'
 
 try:
     if sys.argv[1] == 'train':
