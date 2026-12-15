@@ -1,5 +1,7 @@
 import { EXERCISE_BY_ID } from '../data/exercises.ts';
-import type { SetPerformance, PerceivedDifficulty, RepType, WorkoutHistoryEntry } from './types.ts';
+import { sameMachine } from './loadouts.ts';
+import { copySetPerformance, isValidSetPerformance } from './setPerformance.ts';
+import type { Exercise, SetPerformance, PerceivedDifficulty, RepType, WorkoutHistoryEntry } from './types.ts';
 
 export interface ExerciseSample {
   id: string;
@@ -13,6 +15,12 @@ export interface ExerciseSample {
   warmupSets?: SetPerformance[];
 }
 
+export interface WorkSetRecord {
+  dateKey: string;
+  setNumber: number;
+  set: SetPerformance;
+}
+
 export interface ExerciseInsight {
   exerciseId: string;
   name: string;
@@ -23,6 +31,22 @@ export interface ExerciseInsight {
   bestTarget: number;
   totalVolume: number;
   samples: ExerciseSample[];
+  bestSets: WorkSetRecord[];
+}
+
+// Only measured work counts. Keep the earliest occurrence on exact ties.
+function includeWorkSets(records: WorkSetRecord[], sample: ExerciseSample, exercise: Exercise) {
+  if (exercise.exerciseType === 'warmup' || sample.recordedSets?.length !== sample.sets) return;
+  for (const [index, set] of sample.recordedSets.entries()) {
+    if (!set || set.actual <= 0 || !isValidSetPerformance(set, exercise)) continue;
+    const machine = set.machineSetup;
+    if (exercise.loading === 'stack' && !machine) continue;
+    const slot = machine ? records.findIndex(record => sameMachine(record.set, machine)) : 0;
+    const best = records[slot]?.set;
+    if (best && ((set.loadKg ?? 0) < (best.loadKg ?? 0) ||
+        (set.loadKg === best.loadKg && set.actual <= best.actual))) continue;
+    records[slot < 0 ? records.length : slot] = { dateKey: sample.dateKey, setNumber: index + 1, set: copySetPerformance(set) };
+  }
 }
 
 export function buildExerciseInsights(history: readonly WorkoutHistoryEntry[]): ExerciseInsight[] {
@@ -43,6 +67,10 @@ export function buildExerciseInsights(history: readonly WorkoutHistoryEntry[]): 
         ...(result.warmupSets ? { warmupSets: result.warmupSets } : {}),
       };
       const current = insights.get(result.exerciseId);
+      const bestSets = current?.bestSets ?? [];
+      if (exercise && !workout.returnBlockId && !workout.planId.startsWith('rank-trial-')) {
+        includeWorkSets(bestSets, sample, exercise);
+      }
       if (!current) {
         insights.set(result.exerciseId, {
           exerciseId: result.exerciseId,
@@ -53,7 +81,7 @@ export function buildExerciseInsights(history: readonly WorkoutHistoryEntry[]): 
           latestTarget: result.targetPerSet,
           bestTarget: result.targetPerSet,
           totalVolume: result.completedVolume,
-          samples: [sample],
+          samples: [sample], bestSets,
         });
         continue;
       }
