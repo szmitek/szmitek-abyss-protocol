@@ -1,3 +1,22 @@
+# Draft checkpoint — missing equipment in the demo coach
+
+Stacked on #62 at `82eebc0`. The [equipment scenarios](TEXT_REVIEW_DELIVERY.md#missing-equipment-in-the-next-fictional-session)
+offer one local squat substitution or explain why none is available.
+The default demo scenario still offers a wall push-up target reduction.
+The demo entry remains disabled unless `EXPO_PUBLIC_ARC_REVIEW_DEMO=1`.
+No model, device data, storage, build workflow or APK changes.
+
+Local verification passed all 316 tests, typecheck, lint and both Android
+Expo exports. A temporary React renderer with simulated native controls
+exercised Progress → Arc Review → Test Analysis → preview → consent →
+report → decision → resume. A repeated submission made one mock call.
+Conflicting taps preserved the first choice. Exclusion hid both actions.
+The synthetic store stayed unchanged. Without the flag the entry was hidden.
+Native Android layout, process lifecycle and in-place upgrade remain untested.
+The separate APK24 build helper still pins #62 and excludes this draft.
+
+---
+
 # Draft checkpoint — one synthetic coach decision
 
 Stacked on #61 at `fa1abc1`. The validated demo report can offer one

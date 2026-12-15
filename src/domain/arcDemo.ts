@@ -6,11 +6,15 @@ import { prepareTextArcPreview } from './textArcPreview.ts';
 import { confirmDelivery, OfflineDeliveryLedger, textDigest, type DeliveryConsent, type DeliveryQuote } from './textDelivery.ts';
 import type { WorkoutHistoryEntry } from './types.ts';
 
+export type DemoScenario = 'effort' | 'equipment' | 'excluded';
+
 // No AppStore input, file access or writes. The same domain calculations as a
 // regular arc produce both the displayed facts and the mock's source evidence.
-function syntheticArc(requestId: string) {
+function syntheticArc(requestId: string, scenario: DemoScenario) {
+  const squats = scenario !== 'effort';
   const profile = createProfile({ goal: 'strength', experienceLevel: 'beginner', workoutDuration: 20,
     workoutsPerWeek: 2, availableEquipment: ['none'] });
+  if (scenario === 'excluded') profile.excludedExercises = ['bodyweight-squat'];
   const start = '2026-06-01';
   profile.trainingArcs = [{ id: 'demo', cycleNumber: 1, startDateKey: start, durationWeeks: 4,
     baselineAssessmentId: 'demo-baseline', completionAssessmentId: 'demo-end', reviewId: null,
@@ -24,11 +28,11 @@ function syntheticArc(requestId: string) {
   const stats = { strength: 0, endurance: 0, agility: 0, vitality: 0, mobility: 0 };
   const history = ['2026-06-02', '2026-06-09', '2026-06-16', '2026-06-23'].map((day, i): WorkoutHistoryEntry => ({
     id: 'demo-' + day, planId: 'demo-plan', title: 'Synthetic training', dateKey: day, date: day + 'T12:00:00Z',
-    completed: true, durationSeconds: 1200, difficulty: 1, perceivedDifficulty: i === 3 ? 'too-hard' : 'perfect',
+    completed: true, durationSeconds: 1200, difficulty: 1, perceivedDifficulty: !squats && i === 3 ? 'too-hard' : 'perfect',
     xpEarned: 0, attributeXpEarned: stats, statGains: stats,
-    results: [{ exerciseId: 'wall-pushup', completedSets: 2, targetPerSet: 8 + i, completedVolume: 2 * (8 + i),
-      recordedSets: [1, 2].map(set => ({ actual: 8 + i, loadKg: null,
-        effort: i === 3 && set === 2 ? 'too-hard' : 'perfect' })) }],
+    results: [{ exerciseId: squats ? 'dumbbell-goblet-squat' : 'wall-pushup', completedSets: 2, targetPerSet: 8 + i, completedVolume: 2 * (8 + i),
+      recordedSets: [1, 2].map(set => ({ actual: 8 + i, loadKg: squats ? 6 : null,
+        effort: !squats && i === 3 && set === 2 ? 'too-hard' : 'perfect' })) }],
   }));
   const input = prepareArcReview({ ...INITIAL_SNAPSHOT, profile, history, onboardingComplete: true },
     'demo', '2026-06-29', 'UTC');
@@ -42,10 +46,10 @@ let sequence = 0;
 
 // One Arc Review session owns one operation. Starting a fresh test
 // requires new consent. No background retry or cross-launch persistence.
-export function prepareArcDemo(transport: ArcTransport, clock = Date.now) {
+export function prepareArcDemo(transport: ArcTransport, clock = Date.now, scenario: DemoScenario = 'effort') {
   const issuedAt = clock();
   const id = `demo:${issuedAt}:${++sequence}`;
-  const { preview, profile } = syntheticArc(id);
+  const { preview, profile } = syntheticArc(id, scenario);
   const date = new Date(issuedAt);
   const nextMonth = Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1);
   const quote: DeliveryQuote = {
@@ -144,6 +148,6 @@ export function prepareArcDemo(transport: ArcTransport, clock = Date.now) {
     return coach;
   }
 
-  return { preview, quote, confirm, withdraw, submit, checkStatus, submitted: () => !!pending,
+  return { scenario, preview, quote, confirm, withdraw, submit, checkStatus, submitted: () => !!pending,
     coach: () => current() ? coach : null, decide };
 }

@@ -135,3 +135,104 @@ test('unavailable equipment, safety holds, wrist pain and painful reassessment s
   input.arcContext!.checkpoints.completion!.results['plank-control'] = 'pain';
   assert.equal(propose(), null);
 });
+
+for (const decision of ['accepted', 'rejected'] as const) {
+  test(`missing dumbbells: ${decision} changes only the sample slot once, including after status recovery`, async () => {
+    const transport = offlineArcTransport(new MockAIProvider());
+    let submissions = 0;
+    const demo = prepareArcDemo({ ...transport, async submit(request) {
+      submissions++;
+      await transport.submit(request);
+      throw Error('Lost response');
+    } }, Date.now, 'equipment');
+    const preview = structuredClone(demo.preview.input);
+    const consent = demo.confirm();
+    assert.equal((await demo.submit(consent)).status, 'unknown_outcome');
+    assert.equal(demo.coach(), null);
+    const recovered = await demo.checkStatus();
+    assert.equal(recovered.status, 'completed');
+    const report = structuredClone(recovered.report);
+    const swap = demo.coach()!;
+    assert.match(swap.reason, /no dumbbells/);
+    assert.equal(swap.replacementName, 'Bodyweight Squat');
+    assert.deepEqual(swap.original, { exerciseId: 'dumbbell-goblet-squat', sets: 2, reps: 11 });
+    assert.deepEqual(swap.proposed, { exerciseId: 'bodyweight-squat', sets: 2, reps: 11 });
+    assert.equal(swap.plan, swap.original);
+    assert.equal(swap.decision, null);
+    const result = demo.decide(swap.id, decision)!;
+    assert.equal(result.decision, decision);
+    assert.equal(result.plan, decision === 'accepted' ? swap.proposed : swap.original);
+    assert.equal(demo.decide(swap.id, 'accepted'), result);
+    assert.equal(demo.decide(swap.id, 'rejected'), result);
+    await Promise.all([demo.checkStatus(), demo.submit(consent)]);
+    assert.equal(demo.coach(), result);
+    assert.equal(submissions, 1);
+    assert.deepEqual(demo.preview.input, preview);
+    assert.deepEqual(recovered.report, report);
+  });
+}
+
+test('a locally excluded squat offers no fallback or decision, including with a foreign consent or proposal', async () => {
+  const effort = await reviewed();
+  const demo = createArcDemo('excluded');
+  assert.equal((await demo.submit(effort.consent)).status, 'blocked');
+  assert.equal((await demo.submit(demo.confirm())).status, 'completed');
+  assert.equal(demo.coach(), null);
+  assert.equal(demo.decide(effort.suggestion.id, 'accepted'), null);
+  assert.equal(demo.decide(demo.preview.input.requestId + ':swap-squat', 'accepted'), null);
+  assert.equal((await demo.checkStatus()).status, 'completed');
+  assert.equal(demo.coach(), null);
+});
+
+test('a swap requires missing dumbbells, compatible equipment, clear checks and a cited comparison', async () => {
+  const demo = createArcDemo('equipment');
+  const result = await demo.submit(demo.confirm());
+  assert.equal(result.status, 'completed');
+  const input = structuredClone(demo.preview.input);
+  const profile = createProfile({ goal: 'strength', experienceLevel: 'beginner', workoutDuration: 20,
+    workoutsPerWeek: 2, availableEquipment: ['none'] });
+  const arc = input.arcContext!;
+  profile.movementAssessments = [arc.checkpoints.completion!];
+  const propose = () => proposeDemoChange(input, result.report, profile);
+  assert(propose());
+  assert.equal(proposeDemoChange(input, { ...result.report, claims: [] }, profile), null);
+  arc.profileContext.availableEquipment = ['none', 'dumbbells'];
+  assert.equal(propose(), null);
+  profile.availableEquipment = ['none', 'dumbbells'];
+  assert.equal(propose(), null);
+  arc.profileContext.availableEquipment = ['none'];
+  assert.equal(propose(), null);
+  profile.availableEquipment = [];
+  assert.equal(propose(), null);
+  profile.availableEquipment = ['none'];
+  profile.excludedExercises = ['bodyweight-squat'];
+  assert.equal(propose(), null);
+  profile.excludedExercises = [];
+  profile.healthProfile.painAreas = ['knees'];
+  assert.equal(propose(), null);
+  profile.healthProfile.painAreas = [];
+  profile.healthProfile.safetySignals = ['acute-injury'];
+  assert.equal(propose(), null);
+  profile.healthProfile.safetySignals = [];
+  arc.checkpoints.completion!.results['squat-control'] = 'limited';
+  assert.equal(propose(), null);
+  arc.checkpoints.completion!.results['squat-control'] = 'clear';
+  assert(propose());
+  input.exerciseExposures.at(-1)!.prescribedVolume = 18;
+  assert.equal(propose(), null);
+});
+
+test('the swap cannot replace a previous decision or survive a changed package', async () => {
+  const previous = await reviewed();
+  const rejection = previous.demo.decide(previous.suggestion.id, 'rejected');
+  const demo = createArcDemo('equipment');
+  assert.equal((await demo.submit(demo.confirm())).status, 'completed');
+  const swap = demo.coach()!;
+  assert.equal(previous.demo.decide(swap.id, 'accepted'), null);
+  assert.equal(previous.demo.coach(), rejection);
+  assert.equal(demo.decide(previous.suggestion.id, 'accepted'), null);
+  assert.equal(demo.coach()?.decision, null);
+  demo.preview.input.arcContext!.profileContext.availableEquipment.push('dumbbells');
+  assert.equal(demo.decide(swap.id, 'accepted'), null);
+  assert.equal(demo.coach(), null);
+});

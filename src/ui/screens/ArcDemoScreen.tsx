@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { createArcDemo } from '../../data/reviewProvider.ts';
-import type { ArcDemo } from '../../domain/arcDemo.ts';
+import type { ArcDemo, DemoScenario } from '../../domain/arcDemo.ts';
 import type { CoachDecision, DemoCoach } from '../../domain/arcDemoCoach.ts';
 import type { ArcOutcome } from '../../domain/arcTransport.ts';
 import { MOCK_REVIEW_LABEL } from '../../domain/reviewSession.ts';
@@ -19,12 +19,23 @@ const failures = {
   unknown_outcome: 'No verified response yet. Checking status only looks up the original test.',
 };
 
-export function ArcDemoScreen({ resume, onBack }: {
+interface DemoProps {
   resume: ArcDemo | null;
   onBack: (session: ArcDemo | null) => void;
+}
+
+export function ArcDemoScreen(props: DemoProps) {
+  const [scenario, setScenario] = useState<DemoScenario>(props.resume?.scenario ?? 'effort');
+  // A different fixture always starts with its own preview, quote and consent.
+  return <DemoSession key={scenario} {...props} scenario={scenario} onSelect={setScenario} />;
+}
+
+function DemoSession({ resume, onBack, scenario, onSelect }: DemoProps & {
+  scenario: DemoScenario;
+  onSelect: (scenario: DemoScenario) => void;
 }) {
   const [demo] = useState(() => {
-    try { return resume ?? createArcDemo(); } catch { return null; }
+    try { return resume ?? createArcDemo(scenario); } catch { return null; }
   });
   const [consent, setConsent] = useState<DeliveryConsent | null>(null);
   const [busy, setBusy] = useState(!!resume);
@@ -62,6 +73,17 @@ export function ArcDemoScreen({ resume, onBack }: {
     subtitle="Four weeks of sample training. No model, network access, photos or changes to your plan.">
     <GlowButton label="BACK TO ARC REVIEW" variant="secondary" onPress={() => onBack(demo?.submitted() ? demo : null)} />
     {!demo ? <Text accessibilityRole="alert" style={styles.notice}>Cannot prepare a safe test package. Training is unaffected.</Text> : <>
+      <SystemPanel eyebrow="FICTIONAL PLAN" title={scenario === 'effort' ? 'Last set too hard' : 'Missing dumbbells'}>
+        <Text style={styles.copy}>{scenario === 'effort'
+          ? 'Wall push-ups · 2 sets × 11 reps. The last set was too hard.'
+          : 'Dumbbell Goblet Squat · 2 sets × 11 reps. Only bodyweight exercises are available next time.'}</Text>
+        {scenario === 'excluded' ? <Text style={styles.copy}>Bodyweight Squat is excluded from this sample plan.</Text> : null}
+        {!resume && !outcome && !busy && !consent ? <View style={styles.actions}>
+          {scenario !== 'effort' ? <GlowButton label="TRY LAST SET TOO HARD" variant="secondary" onPress={() => onSelect('effort')} /> : null}
+          {scenario !== 'equipment' ? <GlowButton label="TRY MISSING DUMBBELLS" variant="secondary" onPress={() => onSelect('equipment')} /> : null}
+          {scenario !== 'excluded' ? <GlowButton label="TRY EXCLUDED SUBSTITUTE" variant="secondary" onPress={() => onSelect('excluded')} /> : null}
+        </View> : null}
+      </SystemPanel>
       <TextArcSnapshot preview={demo.preview} demo />
       <SystemPanel eyebrow="ONE LOCAL TEST · 0 PLN MAXIMUM" title="Review recorded progress" accent="purple">
         <Text style={styles.copy}>The offline mock ({demo.quote.binding.providerId}) compares recorded training volume and counts sessions. A local coach can suggest one change to a fictional session. You can resume this test from Arc Review. Exit Test or leave Arc Review to discard it. No paid or future use is authorized.</Text>
@@ -105,13 +127,18 @@ function target(plan: DemoCoach['plan']) {
 
 function CoachPanel({ demo }: { demo: ArcDemo }) {
   const [coach, setCoach] = useState(() => demo.coach());
-  if (!coach) return null;
+  if (!coach) return demo.scenario === 'effort' ? null : <SystemPanel eyebrow="DEMO COACH" title="No suitable substitute">
+    <Text style={styles.copy}>No swap meets all requirements. The sample plan stays unchanged.</Text>
+  </SystemPanel>;
   const choose = (decision: CoachDecision) => setCoach(demo.decide(coach.id, decision));
   return <SystemPanel eyebrow="DEMO COACH · NEXT SAMPLE SESSION" title={coach.name} accent="purple">
     <Text style={styles.copy}>{coach.reason}</Text>
     <Text style={styles.fact}>Suggested change</Text>
-    <Text style={styles.copy}>{target(coach.original)} → {target(coach.proposed)}</Text>
-    <Text accessibilityLiveRegion="polite" style={styles.notice}>Demo plan · {target(coach.plan)}</Text>
+    <Text style={styles.copy}>{coach.replacementName
+      ? `${coach.name} → ${coach.replacementName}`
+      : `${target(coach.original)} → ${target(coach.proposed)}`}</Text>
+    <Text accessibilityLiveRegion="polite" style={styles.notice}>Demo plan · {coach.replacementName
+      ? `${coach.decision === 'accepted' ? coach.replacementName : coach.name} · ` : ''}{target(coach.plan)}</Text>
     {coach.decision ? <Text style={styles.copy}>
       {coach.decision === 'accepted' ? 'Accepted. The demo plan has changed.' : 'Rejected. The demo plan is unchanged.'}
     </Text> : <View style={styles.actions}>
