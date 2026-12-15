@@ -29,13 +29,18 @@ export function TechniqueFigure({ id, moving, phase }: {
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
   }, [moving]);
-  const cycle = moving ? progress : phase * (id === 'hip-circles' || id === 'torso-twist' ? 0.25 : 0.5);
+  const circular = ['hip-circles', 'torso-twist', 'arm-circles', 'skater-step'].includes(id);
+  const view = id === 'fire-hydrant' ? 'REAR ANGLE' : circular || id === 'wall-slide' ? 'FRONT' : 'SIDE';
+  const cycle = moving ? progress : phase * (circular ? 0.25 : 0.5);
   const { lines, head } = techniqueFrame(id, cycle);
   const label = moving ? 'LOOP' : TECHNIQUES[id][phase];
   return <View style={styles.stage}>
-    <Text style={styles.caption}>{id === 'wall-slide' || id === 'hip-circles' || id === 'torso-twist' ? 'FRONT' : 'SIDE'} · {label}</Text>
+    <Text style={styles.caption}>{view} · {label}</Text>
     <Svg width="100%" height={220} viewBox="0 0 300 220">
       {id === 'hip-circles' ? <Ellipse cx={150} cy={128} rx={44} ry={10} stroke={colors.primary} strokeWidth={2} strokeDasharray="5 5" fill="none" /> : null}
+      {id === 'arm-circles' ? [-1, 1].map(side => (
+        <Ellipse key={side} cx={150 + 82 * side} cy={60} rx={5} ry={17} stroke={palette.surface} strokeWidth={2} strokeDasharray="4 3" fill="none" />
+      )) : null}
       {lines.map(({ from, to, width, tone }, index) => <Line key={index}
         x1={from.x} y1={from.y} x2={to.x} y2={to.y} strokeWidth={width} strokeLinecap="round" stroke={palette[tone]} />)}
       <Circle cx={head.x} cy={head.y} r={12} fill={palette.base} />

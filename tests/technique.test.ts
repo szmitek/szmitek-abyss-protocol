@@ -81,3 +81,88 @@ test('reduced motion, background, stale OS reads and unmount all prevent unwante
   await Promise.resolve();
   assert(!allowed);
 });
+
+test('reverse lunge plants a rigid rear foot before lowering and keeps the front foot flat', () => {
+  const standing = techniqueFrame('reverse-lunge', 0);
+  const planted = techniqueFrame('reverse-lunge', 0.25);
+  const bottom = techniqueFrame('reverse-lunge', 0.5);
+  assert(planted.lines[3]!.to.x < standing.lines[3]!.to.x);
+  assert(techniqueFrame('reverse-lunge', 0.15).lines[3]!.to.y < planted.lines[3]!.to.y);
+  assert(bottom.hip.y > planted.hip.y + 25);
+  assert(bottom.lines[1]!.to.y + 6 < bottom.lines[0]!.from.y);
+  for (let i = 0; i <= 200; i++) {
+    const { lines } = techniqueFrame('reverse-lunge', i / 200);
+    const rear = lines[3]!;
+    const front = lines[6]!;
+    assert.deepEqual(front, standing.lines[6]);
+    assert.equal(front.from.y, front.to.y);
+    assert.equal(front.from.y + front.width / 2, lines[0]!.from.y);
+    assert(rear.to.x + rear.width / 2 < front.from.x - front.width / 2);
+    assert(rear.to.y + rear.width / 2 <= lines[0]!.from.y);
+    if (i >= 50 && i <= 150) {
+      assert.deepEqual(rear.to, planted.lines[3]!.to);
+      assert.equal(rear.to.y + rear.width / 2, lines[0]!.from.y);
+      assert(rear.from.y < rear.to.y);
+    }
+    for (const index of [1, 2, 3, 4, 5]) {
+      const { from, to } = lines[index]!;
+      assert(Math.abs(Math.hypot(to.x - from.x, to.y - from.y) - (index === 3 ? 21 : 49)) < 1e-6);
+    }
+  }
+});
+
+test('wall press keeps the entire palm on the wall while the elbows bend', () => {
+  const start = techniqueFrame('wall-pushup', 0);
+  for (let i = 0; i <= 100; i++) {
+    const { lines } = techniqueFrame('wall-pushup', i / 100);
+    const wall = lines[1]!;
+    const palm = lines.at(-3)!;
+    assert.deepEqual(palm, start.lines.at(-3));
+    assert.deepEqual(lines.at(-1)!.to, palm.from);
+    assert(palm.to.y < palm.from.y);
+    for (const p of [palm.from, palm.to]) assert.equal(p.x + palm.width / 2, wall.from.x - wall.width / 2);
+  }
+});
+
+test('new guides preserve their supports through intermediate frames and show distinct stills', () => {
+  const contacts = {
+    'arm-circles': [3, 6],
+    'skater-step': [],
+    'bird-dog': [1, 2, 3, 4],
+    'fire-hydrant': [3, 4, 5, 6, 11, 12],
+    'dead-bug': [1, 2, 3, 4, 5],
+    'leg-raise-bent': [1, 2],
+    'supine-pelvic-tilt': [1, 6, 7, 8],
+    'side-plank-knees': [1, 2, 3],
+    'scapular-pushup': [1, 2, 4],
+    'mountain-climber-slow': [1, 2, 3, 4],
+  } as const;
+  for (const id of Object.keys(contacts) as (keyof typeof contacts)[]) {
+    const start = techniqueFrame(id, 0);
+    const peak = techniqueFrame(id, id === 'arm-circles' || id === 'skater-step' ? 0.25 : 0.5);
+    assert.notDeepEqual(start, peak, id);
+    const floor = Math.max(...start.lines.filter(l => l.tone === 'surface').map(l => l.from.y));
+    for (let i = 0; i <= 200; i++) {
+      const { lines } = techniqueFrame(id, i / 200);
+      for (const index of contacts[id]) {
+        assert(start.lines[index], id);
+        assert.deepEqual(lines[index], start.lines[index], id);
+      }
+      for (const segment of lines) {
+        if (segment.tone === 'surface') continue;
+        // The ground stroke is three units thick.
+        assert(Math.max(segment.from.y, segment.to.y) + segment.width / 2 <= floor + 1.5, id);
+      }
+      if (id === 'skater-step') {
+        const planted = lines[6]!;
+        assert.deepEqual(planted, start.lines[planted.from.x < 150 ? 6 : 3]);
+        assert.equal(planted.to.y + planted.width / 2, floor);
+      }
+    }
+    if (id === 'side-plank-knees') {
+      const knee = peak.lines[3]!.from;
+      assert.equal(peak.hip.x, (peak.shoulder.x + knee.x) / 2);
+      assert.equal(peak.hip.y, (peak.shoulder.y + knee.y) / 2);
+    }
+  }
+});

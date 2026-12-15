@@ -210,7 +210,7 @@ export function generateWorkout(profile: UserProfile, history: WorkoutHistoryEnt
     !profile.excludedExercises.includes(exercise.id) &&
     exercise.difficulty <= cap,
   );
-  if (eligible.length === 0) throw new Error('No exercises satisfy the equipment safety constraint.');
+  if (eligible.length === 0) return noMatchingExercises(dateKey);
 
   const now = new Date(`${dateKey}T12:00:00`);
   const recovery = calculateRecovery(history, now);
@@ -303,7 +303,8 @@ export function generateWorkout(profile: UserProfile, history: WorkoutHistoryEnt
     weeklyVolume[exercise.primaryMuscle] = used + sets;
     return [{ ...prescription, sets }];
   });
-  if (!prescriptions.every((item) => isEquipmentCompatible(item.exercise, profile.availableEquipment) && isHealthCompatible(item.exercise, profile) && isCalibrationCompatible(item.exercise, profile))) {
+  if (prescriptions.length === 0) return noMatchingExercises(dateKey);
+  if (!prescriptions.every((item) => !profile.excludedExercises.includes(item.exercise.id) && isEquipmentCompatible(item.exercise, profile.availableEquipment) && isHealthCompatible(item.exercise, profile) && isCalibrationCompatible(item.exercise, profile))) {
     throw new Error('Workout safety constraint invariant violated.');
   }
 
@@ -340,7 +341,7 @@ export function generateWorkout(profile: UserProfile, history: WorkoutHistoryEnt
 }
 
 export function adaptWorkoutToReadiness(plan: WorkoutPlan, readinessBand: ReadinessBand | undefined): WorkoutPlan {
-  if (!readinessBand) return plan;
+  if (!readinessBand || plan.kind === 'safety-hold') return plan;
   if (readinessBand === 'normal') return { ...plan, readinessBand };
   if (readinessBand !== 'reduced') return plan;
 
@@ -372,6 +373,16 @@ export function generateRecoveryProtocol(dateKey: string, readinessRecovery = fa
     rewardXp: 0,
     ...(readinessRecovery ? { readinessBand: 'recovery' as const } : {}),
   };
+}
+
+export const NO_MATCH_MESSAGE = 'No exercises fit the current equipment, restrictions and session limits. Your exclusions remain in place. Review the settings in Status.';
+
+function noMatchingExercises(dateKey: string): WorkoutPlan {
+  return { ...generateSafetyHoldProtocol(dateKey), id: `no-match-${dateKey}`, title: 'NO MATCHING EXERCISES', focus: 'SESSION UNAVAILABLE' };
+}
+
+export function isNoMatch(plan: WorkoutPlan | undefined): boolean {
+  return plan?.kind === 'safety-hold' && plan.id === `no-match-${plan.dateKey}`;
 }
 
 export function generateSafetyHoldProtocol(dateKey: string, readinessHold = false): WorkoutPlan {
