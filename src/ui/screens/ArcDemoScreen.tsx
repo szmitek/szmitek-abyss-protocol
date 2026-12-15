@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { createArcDemo } from '../../data/reviewProvider.ts';
 import type { ArcDemo } from '../../domain/arcDemo.ts';
+import type { CoachDecision, DemoCoach } from '../../domain/arcDemoCoach.ts';
 import type { ArcOutcome } from '../../domain/arcTransport.ts';
 import { MOCK_REVIEW_LABEL } from '../../domain/reviewSession.ts';
 import type { DeliveryConsent } from '../../domain/textDelivery.ts';
@@ -63,7 +64,7 @@ export function ArcDemoScreen({ resume, onBack }: {
     {!demo ? <Text accessibilityRole="alert" style={styles.notice}>Cannot prepare a safe test package. Training is unaffected.</Text> : <>
       <TextArcSnapshot preview={demo.preview} demo />
       <SystemPanel eyebrow="ONE LOCAL TEST · 0 PLN MAXIMUM" title="Review recorded progress" accent="purple">
-        <Text style={styles.copy}>The offline mock ({demo.quote.binding.providerId}) compares recorded training volume and counts sessions. You can return to Arc Review and resume this test. Exit Test or leave Arc Review to discard it. No paid or future use is authorized.</Text>
+        <Text style={styles.copy}>The offline mock ({demo.quote.binding.providerId}) compares recorded training volume and counts sessions. A local coach can suggest one change to a fictional session. You can resume this test from Arc Review. Exit Test or leave Arc Review to discard it. No paid or future use is authorized.</Text>
         <Text style={styles.copy}>Valid until {new Date(demo.quote.expiresAt).toISOString()}.</Text>
         <Text selectable style={styles.digest}>SHA-256 · {demo.quote.binding.inputDigest}</Text>
         {!outcome && !busy && !consent ? <GlowButton label="I AGREE TO THIS TEST · 0 PLN" onPress={confirm} /> : null}
@@ -92,9 +93,33 @@ export function ArcDemoScreen({ resume, onBack }: {
         </View>)}
         {!demo.preview.input.wellbeing.length ? <Text style={styles.copy}>No wellbeing entries were supplied. Recovery cannot be assessed.</Text> : null}
       </SystemPanel> : outcome ? <Text accessibilityRole="alert" style={styles.notice}>{failures[outcome.status]}</Text> : null}
+      {outcome?.status === 'completed' ? <CoachPanel demo={demo} /> : null}
       <GlowButton label="EXIT TEST" variant="secondary" onPress={() => onBack(null)} />
     </>}
   </Screen>;
+}
+
+function target(plan: DemoCoach['plan']) {
+  return `${plan.sets} sets × ${plan.reps} reps`;
+}
+
+function CoachPanel({ demo }: { demo: ArcDemo }) {
+  const [coach, setCoach] = useState(() => demo.coach());
+  if (!coach) return null;
+  const choose = (decision: CoachDecision) => setCoach(demo.decide(coach.id, decision));
+  return <SystemPanel eyebrow="DEMO COACH · NEXT SAMPLE SESSION" title={coach.name} accent="purple">
+    <Text style={styles.copy}>{coach.reason}</Text>
+    <Text style={styles.fact}>Suggested change</Text>
+    <Text style={styles.copy}>{target(coach.original)} → {target(coach.proposed)}</Text>
+    <Text accessibilityLiveRegion="polite" style={styles.notice}>Demo plan · {target(coach.plan)}</Text>
+    {coach.decision ? <Text style={styles.copy}>
+      {coach.decision === 'accepted' ? 'Accepted. The demo plan has changed.' : 'Rejected. The demo plan is unchanged.'}
+    </Text> : <View style={styles.actions}>
+      <Text style={styles.copy}>Only this fictional session can change. Your training plan and history stay untouched.</Text>
+      <GlowButton label="ACCEPT DEMO CHANGE" onPress={() => choose('accepted')} />
+      <GlowButton label="REJECT DEMO CHANGE" variant="secondary" onPress={() => choose('rejected')} />
+    </View>}
+  </SystemPanel>;
 }
 
 const styles = StyleSheet.create({

@@ -1,3 +1,4 @@
+import { proposeDemoChange, type CoachDecision, type DemoCoach } from './arcDemoCoach.ts';
 import { validateArcReceipt, type ArcOutcome, type ArcTransport } from './arcTransport.ts';
 import { prepareArcReview } from './arcProgressReview.ts';
 import { createProfile, INITIAL_SNAPSHOT } from './profile.ts';
@@ -23,15 +24,16 @@ function syntheticArc(requestId: string) {
   const stats = { strength: 0, endurance: 0, agility: 0, vitality: 0, mobility: 0 };
   const history = ['2026-06-02', '2026-06-09', '2026-06-16', '2026-06-23'].map((day, i): WorkoutHistoryEntry => ({
     id: 'demo-' + day, planId: 'demo-plan', title: 'Synthetic training', dateKey: day, date: day + 'T12:00:00Z',
-    completed: true, durationSeconds: 1200, difficulty: 1, perceivedDifficulty: 'perfect',
+    completed: true, durationSeconds: 1200, difficulty: 1, perceivedDifficulty: i === 3 ? 'too-hard' : 'perfect',
     xpEarned: 0, attributeXpEarned: stats, statGains: stats,
-    results: [{ exerciseId: 'wall-pushup', completedSets: 2, targetPerSet: 8, completedVolume: 2 * (8 + i),
-      recordedSets: [1, 2].map(() => ({ actual: 8 + i, loadKg: null, effort: 'perfect' })) }],
+    results: [{ exerciseId: 'wall-pushup', completedSets: 2, targetPerSet: 8 + i, completedVolume: 2 * (8 + i),
+      recordedSets: [1, 2].map(set => ({ actual: 8 + i, loadKg: null,
+        effort: i === 3 && set === 2 ? 'too-hard' : 'perfect' })) }],
   }));
   const input = prepareArcReview({ ...INITIAL_SNAPSHOT, profile, history, onboardingComplete: true },
     'demo', '2026-06-29', 'UTC');
   input.requestId = requestId;
-  return prepareTextArcPreview(input);
+  return { preview: prepareTextArcPreview(input), profile };
 }
 
 export type ArcDemo = ReturnType<typeof prepareArcDemo>;
@@ -43,7 +45,7 @@ let sequence = 0;
 export function prepareArcDemo(transport: ArcTransport, clock = Date.now) {
   const issuedAt = clock();
   const id = `demo:${issuedAt}:${++sequence}`;
-  const preview = syntheticArc(id);
+  const { preview, profile } = syntheticArc(id);
   const date = new Date(issuedAt);
   const nextMonth = Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1);
   const quote: DeliveryQuote = {
@@ -61,6 +63,7 @@ export function prepareArcDemo(transport: ArcTransport, clock = Date.now) {
   let pending: Promise<ArcOutcome> | undefined;
   let reading: Promise<ArcOutcome> | undefined;
   let terminal: ArcOutcome | undefined;
+  let coach: DemoCoach | null = null;
   let active: DeliveryConsent | null = null;
   function confirm() {
     if (pending) throw new Error('This test was already submitted.');
@@ -101,6 +104,7 @@ export function prepareArcDemo(transport: ArcTransport, clock = Date.now) {
     if (outcome.status === 'completed' || outcome.status === 'rejected_output') {
       ledger.recordOutcome('demo', id, id, outcome.status, 0);
       terminal = outcome;
+      if (outcome.status === 'completed') coach = proposeDemoChange(preview.input, outcome.report, profile);
     }
     return outcome;
   }
@@ -131,5 +135,15 @@ export function prepareArcDemo(transport: ArcTransport, clock = Date.now) {
     return Promise.resolve({ status: 'blocked' });
   }
 
-  return { preview, quote, confirm, withdraw, submit, checkStatus, submitted: () => !!pending };
+  function decide(proposalId: string, decision: CoachDecision): DemoCoach | null {
+    if (!coach || proposalId !== coach.id || !current() || terminal?.status !== 'completed' ||
+        (decision !== 'accepted' && decision !== 'rejected')) return null;
+    if (coach.decision) return coach;
+    // First choice wins synchronously, including double taps and stale callbacks.
+    coach = Object.freeze({ ...coach, decision, plan: decision === 'accepted' ? coach.proposed : coach.original });
+    return coach;
+  }
+
+  return { preview, quote, confirm, withdraw, submit, checkStatus, submitted: () => !!pending,
+    coach: () => current() ? coach : null, decide };
 }

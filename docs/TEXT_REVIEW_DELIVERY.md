@@ -26,6 +26,27 @@ to return to the default interface. No private configuration is required.
    The 10-minute quote expires at the UTC month boundary if that comes first.
    Expiry blocks new execution and still allows retrieval of a submitted result.
 
+## One synthetic coach decision
+
+After a validated report, **Demo Coach** offers a change to the next fictional
+wall push-up session. The sample progresses from 2 × 8 to 2 × 11. The final
+set on June 23 is marked too hard. The local rule follows the report's
+volume comparison to this recorded set and uses the same target reduction
+and exercise minimum as the workout generator. Missing or incompatible
+evidence, safety holds and failed reports suppress the proposal. The mock
+response must still contain an empty list of plan changes.
+
+- Before either choice, the demo plan stays at 2 × 11. Approving a review
+  only authorizes the analysis.
+- **Accept Demo Change** updates only the sample target to 2 × 9.
+- **Reject Demo Change** retains 2 × 11.
+
+The first choice wins for that request. Returning to Arc Review and resuming
+the test preserves the decision, even after repeated taps or status reads.
+**Exit Test** or leaving Arc Review discards the sample plan. A fresh test
+requires fresh consent and begins undecided. The plan has no AppStore,
+workout history, XP, storage or backup connection.
+
 ## Offline transport and recovery
 
 The in-memory ledger in `src/domain/textDelivery.ts` is also used by the

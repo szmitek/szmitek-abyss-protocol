@@ -1,3 +1,20 @@
+# Draft checkpoint — one synthetic coach decision
+
+Stacked on #61 at `fa1abc1`. The validated demo report can offer one
+[local coach decision](TEXT_REVIEW_DELIVERY.md#one-synthetic-coach-decision)
+for the next fictional session. The final sample set is marked too hard.
+The app uses the generator's existing reduction rule and checks the sample
+equipment, movement and health constraints. Acceptance changes the in-memory
+sample plan only. No model proposals, live training changes, persisted
+decisions, migration, publication or paid calls are enabled.
+
+Local checks passed with 309 tests, typecheck, lint and Android Expo exports
+with the flag enabled and unset. A temporary React renderer exercised both
+choices from Progress, repeated taps, recovery and an unchanged synthetic
+store. Physical Android layout and lifecycle remain unverified.
+
+---
+
 # Draft checkpoint — offline Arc Review status recovery
 
 Stacked on PR #60 at `8be317c`. The opt-in synthetic demo can now return to
