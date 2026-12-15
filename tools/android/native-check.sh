@@ -368,8 +368,41 @@ def next_day():
     touch(changed)
     mark('Two static phases accessible with OS motion reduced')
     adb('shell','settings','put','global','transition_animation_scale','1')
-    press('PLAY MOTION')
-    press('STOP PREVIEW')
+    play,_ = find('PLAY MOTION')
+    # Animated SVG updates can prevent UIAutomator from reaching idle.
+    # Only compare the guide region in RAM. No images or hashes leave the runner.
+    def figure():
+        import struct, hashlib
+        data = adb('exec-out','screencap')
+        width,height = struct.unpack_from('<II',data)
+        assert width == 1080 and height == 2400
+        end_y = play[1][1] - 42
+        assert 370 < end_y < height
+        # Ignore the clock, visible controls, dynamic caption and Android navigation.
+        pitch = width * 4
+        assert len(data) >= height * pitch
+        pixels = memoryview(data)[-height*pitch:]
+        return hashlib.sha256(pixels[(end_y-310)*pitch:end_y*pitch]).digest()
+    def changed_pixels():
+        still = figure()
+        for delay in (.28, .45, .63):
+            time.sleep(delay)
+            if figure() != still:
+                return True
+        return False
+    assert not changed_pixels()
+    mark('Static guide remains still')
+    touch(play)
+    if not changed_pixels():
+        # Retry only if the stopped UI still exposes Play.
+        play,_ = find('PLAY MOTION')
+        touch(play)
+        assert changed_pixels()
+    mark('Moving guide frames confirmed on the emulator')
+    # Stop expands into the combined area of the two still-state buttons.
+    # Reuse the last measured tap point without querying the moving SVG tree.
+    touch(play)
+    assert not changed_pixels()
     find('PLAY MOTION')
     find(re.escape(before[0]))
     mark('Preview toggled without changing the workout counter')
