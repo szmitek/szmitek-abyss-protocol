@@ -278,10 +278,10 @@ function QuestComplete({ planTitle, rewardXp, onFinish }: { planTitle: string; r
         <Animated.View style={[styles.completeContent, { opacity, transform: [{ scale }] }]}>
           <Text style={styles.completeSystem}>SYSTEM</Text>
           <Text style={styles.completeRune}>◇</Text>
-          <Text style={styles.completeTitle}>QUEST COMPLETE</Text>
+          <Text style={styles.completeTitle}>ALL SETS LOGGED</Text>
           <Text style={styles.completePlan}>{planTitle}</Text>
-          <View style={styles.rewardBox}><Text style={styles.rewardLabel}>ENERGY ACQUIRED</Text><Text style={styles.rewardValue}>+{rewardXp} XP</Text></View>
-          <Text style={styles.feedbackQuestion}>How did the protocol feel?</Text>
+          <View style={styles.rewardBox}><Text style={styles.rewardLabel}>REWARD AFTER FEEDBACK</Text><Text style={styles.rewardValue}>+{rewardXp} XP</Text></View>
+          <Text style={styles.feedbackQuestion}>How did the protocol feel? Choose one to save your workout.</Text>
           <View style={styles.feedbackButtons}>
             <GlowButton label="TOO EASY" variant="secondary" onPress={() => onFinish('too-easy')} style={styles.feedbackButton} />
             <GlowButton label="PERFECT" onPress={() => onFinish('perfect')} style={styles.feedbackButton} />

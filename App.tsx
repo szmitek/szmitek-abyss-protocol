@@ -218,6 +218,8 @@ function SystemRoot() {
       {tab === 'progress' ? <ProgressScreen profile={snapshot.profile} history={snapshot.history} /> : null}
       <BottomNav active={tab} onChange={setTab} />
       <QuestBriefing
+        profile={snapshot.profile}
+        history={snapshot.history}
         onAccept={acceptDailyQuest}
         onClose={() => setDailyBriefingOpen(false)}
         plan={snapshot.dailyQuest?.plan ?? null}

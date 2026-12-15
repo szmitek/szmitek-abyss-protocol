@@ -211,3 +211,38 @@ test('failed replacement retains the recovery save and local rollback restores i
   assert.deepEqual(await repo.load(), before);
   assert.deepEqual(await repo.loadRecovery(), before);
 });
+
+test('workout completion rejects a silent dropped write and can retry the identical reward once', async () => {
+  const before = richSnapshot();
+  const memory = memoryStorage(JSON.stringify(before));
+  const entry = before.history[0]!;
+  const after = { ...before, lastCompletion: { id: 'report-' + entry.id, planTitle: entry.title,
+    xpEarned: entry.xpEarned, attributeXpEarned: entry.attributeXpEarned, statGains: entry.statGains,
+    levelBefore: 1, levelAfter: 1, rankBefore: before.profile!.rank, rankAfter: before.profile!.rank, rankTrial: false } };
+  const set = memory.storage.setItem;
+  memory.storage.setItem = async () => {};
+  const repo = createSnapshotRepository(memory.storage);
+  await assert.rejects(repo.save(after), /could not be confirmed/);
+  assert.deepEqual(await repo.load(), before);
+  memory.storage.setItem = set;
+  await repo.save(after);
+  assert.deepEqual(await createSnapshotRepository(memory.storage).load(), after);
+  assert.deepEqual(memory.writes, [STORAGE_KEY]);
+});
+
+test('lost acknowledgement is successful only when the full completion can be read back', async () => {
+  const after = richSnapshot();
+  const entry = after.history[0]!;
+  after.lastCompletion = { id: 'report-' + entry.id, planTitle: entry.title, xpEarned: entry.xpEarned,
+    attributeXpEarned: entry.attributeXpEarned, statGains: entry.statGains, levelBefore: 1, levelAfter: 1,
+    rankBefore: after.profile!.rank, rankAfter: after.profile!.rank, rankTrial: false };
+  const memory = memoryStorage(null);
+  const set = memory.storage.setItem;
+  memory.storage.setItem = async (key, value) => { await set(key, value); throw Error('ack lost'); };
+  const repo = createSnapshotRepository(memory.storage);
+  await repo.save(after);
+  assert.deepEqual(await repo.load(), after);
+  await assert.rejects(repo.save({ ...after, lastCompletion: { ...after.lastCompletion, levelAfter: 0 } }));
+  assert.deepEqual(await repo.load(), after);
+  assert.deepEqual(memory.writes, [STORAGE_KEY]);
+});

@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { rankTrialEligibility } from '../../domain/progression.ts';
+import { isNoMatch, NO_MATCH_MESSAGE } from '../../domain/generator.ts';
 import { toDateKey } from '../../domain/date.ts';
 import { nextProtocolTrainingDateKey } from '../../domain/protocolSchedule.ts';
 import { planRequiresDailyReadiness, readinessForDate } from '../../domain/readiness.ts';
@@ -41,6 +42,8 @@ export function QuestsScreen({ snapshot, onBeginDaily, onBeginRankTrial, onOpenR
             <Text style={[styles.recoveryMark, styles.readinessMark]}>◇</Text>
             <View style={styles.recoveryCopy}><Text style={styles.recoveryTitle}>PLAYER SIGNAL NOT SYNCED</Text><Text style={styles.recoveryText}>Complete the short Daily Readiness Scan before the System reveals and opens today's protocol.</Text></View>
           </View>
+        ) : isNoMatch(quest?.plan) ? (
+          <Text accessibilityRole="alert" style={styles.recoveryText}>{NO_MATCH_MESSAGE}</Text>
         ) : safetyHold ? (
           <View style={[styles.recoveryMessage, styles.holdMessage]}>
             <Text style={[styles.recoveryMark, styles.holdMark]}>!</Text>
@@ -64,8 +67,8 @@ export function QuestsScreen({ snapshot, onBeginDaily, onBeginRankTrial, onOpenR
           </View>
         ))}
         <GlowButton
-          label={directiveReview ? 'REVIEW CORRECTIVE PROFILE' : readinessRequired ? 'SYNC DAILY READINESS' : readinessHold || readinessRecovery ? 'REVIEW DAILY READINESS' : safetyHold ? 'PROTOCOL SEALED' : reassessmentDue ? 'BEGIN PLAYER RE-SCAN' : recoveryDay ? 'RECOVERY ACTIVE' : quest?.status === 'complete' ? 'CLEARED' : snapshot.activeWorkout ? 'RESUME QUEST' : 'BEGIN QUEST'}
-          disabled={!directiveReview && !readinessRequired && !readinessHold && !readinessRecovery && quest?.status === 'complete' && !reassessmentDue}
+          label={!quest ? 'SCANNING…' : directiveReview ? 'REVIEW CORRECTIVE PROFILE' : readinessRequired ? 'SYNC DAILY READINESS' : readinessHold || readinessRecovery ? 'REVIEW DAILY READINESS' : safetyHold ? 'PROTOCOL SEALED' : reassessmentDue ? 'BEGIN PLAYER RE-SCAN' : recoveryDay ? 'RECOVERY ACTIVE' : quest?.status === 'complete' ? 'CLEARED' : snapshot.activeWorkout ? 'RESUME QUEST' : 'BEGIN QUEST'}
+          disabled={!quest || (!directiveReview && !readinessRequired && !readinessHold && !readinessRecovery && quest?.status === 'complete' && !reassessmentDue)}
           onPress={directiveReview ? onOpenCorrectiveProfile : readinessRequired || readinessHold || readinessRecovery ? onOpenReadiness : reassessmentDue ? onOpenArcReassessment : onBeginDaily}
           style={styles.button}
         />

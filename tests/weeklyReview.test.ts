@@ -142,3 +142,15 @@ test('review modules have no transport or persistence side effects', () => {
     assert.doesNotMatch(source, /\bfetch\s*\(|XMLHttpRequest|https:\/\/|AsyncStorage|snapshotRepository|saveBodyMeasurement|replaceExerciseInPlan/);
   }
 });
+
+test('status, confidence and error codes must be literal strings', async () => {
+  const report = await response();
+  const validate = (value: unknown) => validateProgressResponse(value, input(), 'mock-v1', 'mock').ok;
+  const badStatus = structuredClone(report);
+  Object.assign(badStatus.data, { status: ['complete'] });
+  assert.equal(validate(badStatus), false);
+  const badConfidence = structuredClone(report);
+  Object.assign(badConfidence.data.claims[0]!.confidence, { level: ['high'] });
+  assert.equal(validate(badConfidence), false);
+  assert.equal(validate({ ok: false, error: { code: ['cancelled'], message: 'Cancelled.' } }), false);
+});

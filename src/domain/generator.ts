@@ -103,6 +103,10 @@ function selectionReasons(exercise: Exercise, profile: UserProfile, readinessBan
   return reasons.slice(0, 2);
 }
 
+export function reducedTargetAfterDifficulty(exercise: Exercise, target: number): number {
+  return Math.max(exercise.minReps, target - (exercise.repType === 'seconds' ? 5 : 2));
+}
+
 function prescribe(exercise: Exercise, profile: UserProfile, history: WorkoutHistoryEntry[], directive: ReturnType<typeof getArcDirective>, readinessBand?: ReadinessBand): ExercisePrescription {
   const phase = directive.state?.phase;
   const previous = history.flatMap((workout) => workout.results.map((result) => ({ workout, result })))
@@ -116,7 +120,7 @@ function prescribe(exercise: Exercise, profile: UserProfile, history: WorkoutHis
     if (exercise.loading && previous[0].result.recordedSets && (!previous[1] || uniformRecordedLoad(previous[0].result) !== uniformRecordedLoad(previous[1].result))) {
       target = Math.min(target, ...previous[0].result.recordedSets.map((set) => set?.actual ?? target));
     }
-    if (previous[0].workout.perceivedDifficulty === 'too-hard') target = Math.max(exercise.minReps, target - (exercise.repType === 'seconds' ? 5 : 2));
+    if (previous[0].workout.perceivedDifficulty === 'too-hard') target = reducedTargetAfterDifficulty(exercise, target);
     const lastTwoMastered = masteredTwice(history, exercise.id, directive.evidenceStart);
     if (lastTwoMastered && readinessBand !== 'reduced' && directive.progressionAllowed) target += exercise.repType === 'seconds' ? 5 : 2;
   }
@@ -206,7 +210,7 @@ export function generateWorkout(profile: UserProfile, history: WorkoutHistoryEnt
     !profile.excludedExercises.includes(exercise.id) &&
     exercise.difficulty <= cap,
   );
-  if (eligible.length === 0) throw new Error('No exercises satisfy the equipment safety constraint.');
+  if (eligible.length === 0) return noMatchingExercises(dateKey);
 
   const now = new Date(`${dateKey}T12:00:00`);
   const recovery = calculateRecovery(history, now);
@@ -299,7 +303,8 @@ export function generateWorkout(profile: UserProfile, history: WorkoutHistoryEnt
     weeklyVolume[exercise.primaryMuscle] = used + sets;
     return [{ ...prescription, sets }];
   });
-  if (!prescriptions.every((item) => isEquipmentCompatible(item.exercise, profile.availableEquipment) && isHealthCompatible(item.exercise, profile) && isCalibrationCompatible(item.exercise, profile))) {
+  if (prescriptions.length === 0) return noMatchingExercises(dateKey);
+  if (!prescriptions.every((item) => !profile.excludedExercises.includes(item.exercise.id) && isEquipmentCompatible(item.exercise, profile.availableEquipment) && isHealthCompatible(item.exercise, profile) && isCalibrationCompatible(item.exercise, profile))) {
     throw new Error('Workout safety constraint invariant violated.');
   }
 
@@ -336,7 +341,7 @@ export function generateWorkout(profile: UserProfile, history: WorkoutHistoryEnt
 }
 
 export function adaptWorkoutToReadiness(plan: WorkoutPlan, readinessBand: ReadinessBand | undefined): WorkoutPlan {
-  if (!readinessBand) return plan;
+  if (!readinessBand || plan.kind === 'safety-hold') return plan;
   if (readinessBand === 'normal') return { ...plan, readinessBand };
   if (readinessBand !== 'reduced') return plan;
 
@@ -368,6 +373,16 @@ export function generateRecoveryProtocol(dateKey: string, readinessRecovery = fa
     rewardXp: 0,
     ...(readinessRecovery ? { readinessBand: 'recovery' as const } : {}),
   };
+}
+
+export const NO_MATCH_MESSAGE = 'No exercises fit the current equipment, restrictions and session limits. Your exclusions remain in place. Review the settings in Status.';
+
+function noMatchingExercises(dateKey: string): WorkoutPlan {
+  return { ...generateSafetyHoldProtocol(dateKey), id: `no-match-${dateKey}`, title: 'NO MATCHING EXERCISES', focus: 'SESSION UNAVAILABLE' };
+}
+
+export function isNoMatch(plan: WorkoutPlan | undefined): boolean {
+  return plan?.kind === 'safety-hold' && plan.id === `no-match-${plan.dateKey}`;
 }
 
 export function generateSafetyHoldProtocol(dateKey: string, readinessHold = false): WorkoutPlan {

@@ -66,7 +66,7 @@ function offX(p: Vec, dx: number): Vec {
   return { x: p.x + dx, y: p.y };
 }
 
-export function ExerciseMotion({ pose, paused = false }: { pose: Pose; paused?: boolean }) {
+export function ExerciseMotion({ pose, paused = false, still }: { pose: Pose; paused?: boolean; still?: 0 | 1 }) {
   const transform = useMemo(
     () =>
       computeFitTransform(pose.keyframes, pose.rootNode, BOX, 0.14, (i, pts) => {
@@ -85,7 +85,8 @@ export function ExerciseMotion({ pose, paused = false }: { pose: Pose; paused?: 
       }),
     [pose],
   );
-  const [u, setU] = useState(0);
+  const [progress, setProgress] = useState(0);
+  const u = paused && still !== undefined ? still : progress;
   const startRef = useRef<number | null>(null);
   const rafRef = useRef<number | null>(null);
 
@@ -94,10 +95,10 @@ export function ExerciseMotion({ pose, paused = false }: { pose: Pose; paused?: 
   }, [pose]);
 
   useEffect(() => {
-    if (paused) return;
+    if (paused) { startRef.current = null; return; }
     const tick = (ts: number) => {
       if (startRef.current === null) startRef.current = ts;
-      setU(pingPongEase(ts - startRef.current, pose.periodMs));
+      setProgress(pingPongEase(ts - startRef.current, pose.periodMs));
       rafRef.current = requestAnimationFrame(tick);
     };
     rafRef.current = requestAnimationFrame(tick);
@@ -142,11 +143,10 @@ export function ExerciseMotion({ pose, paused = false }: { pose: Pose; paused?: 
   const dx = 7;
 
   const activePhase = u < 0.5 ? 0 : 1;
-  const framesPerSecond = Math.round(1000 / (pose.periodMs / 40));
 
   const hlPath = (id: BoneId, a: Vec, b: Vec, h1: number, h2: number) => {
-    if (primarySet.has(id)) return { d: capsule(a, b, h1, h2, h1 * 0.5, h2 * 0.4), o: primOpacity };
-    if (secondarySet.has(id)) return { d: capsule(a, b, h1, h2, h1 * 0.5, h2 * 0.4), o: secOpacity };
+    if (primarySet.has(id)) return { d: capsule(a, b, h1, h2, h1 * 0.5, h2 * 0.4), o: primOpacity, color: MUSCLE };
+    if (secondarySet.has(id)) return { d: capsule(a, b, h1, h2, h1 * 0.5, h2 * 0.4), o: secOpacity, color: colors.purple };
     return null;
   };
   const thighHL = hlPath('thigh', knee, hip, 9, 13);
@@ -157,7 +157,7 @@ export function ExerciseMotion({ pose, paused = false }: { pose: Pose; paused?: 
     <View style={styles.root}>
       <View style={styles.header}>
         <Text style={styles.headerText}>MOTION ARCHIVE</Text>
-        <Text style={styles.headerMeta}>{paused ? 'PAUSED' : `${framesPerSecond} FPS`}</Text>
+        <Text style={styles.headerMeta}>{paused ? (still === undefined ? 'PAUSED' : 'STATIC') : 'LOOP'}</Text>
       </View>
 
       <Svg width="100%" height={VIEW.h} viewBox={`0 0 ${VIEW.w} ${VIEW.h}`}>
@@ -198,12 +198,12 @@ export function ExerciseMotion({ pose, paused = false }: { pose: Pose; paused?: 
         <Path d={capsule(...shiftPair(ankle, knee, 3.5), 3, 5, 2, 0)} fill={LIGHT} opacity={0.55} />
         <Path d={capsule(knee, hip, 10, 14, 6, 3)} fill={BASE} stroke={RIM} strokeWidth={1.2} />
         <Path d={capsule(...shiftPair(knee, hip, 4), 4.5, 6, 3, 0)} fill={LIGHT} opacity={0.55} />
-        {thighHL && <Path d={thighHL.d} fill={MUSCLE} opacity={thighHL.o} />}
+        {thighHL && <Path d={thighHL.d} fill={thighHL.color} opacity={thighHL.o} />}
 
         {/* torso */}
         <Path d={capsule(hip, shoulder, 16, 20, 4, 3)} fill={BASE} stroke={RIM} strokeWidth={1.3} />
         <Path d={capsule(...shiftPair(hip, shoulder, 6), 8, 10, 2, 0)} fill={LIGHT} opacity={0.5} />
-        {torsoHL && <Path d={torsoHL.d} fill={MUSCLE} opacity={torsoHL.o} />}
+        {torsoHL && <Path d={torsoHL.d} fill={torsoHL.color} opacity={torsoHL.o} />}
         <AbLines hip={hip} shoulder={shoulder} />
 
         {/* neck + head */}
@@ -212,7 +212,7 @@ export function ExerciseMotion({ pose, paused = false }: { pose: Pose; paused?: 
 
         {/* near arm */}
         <Path d={capsule(shoulder, elbow, 9, 6.5, 3, 2)} fill={BASE} stroke={RIM} strokeWidth={1.1} />
-        {armHL && <Path d={armHL.d} fill={MUSCLE} opacity={armHL.o} />}
+        {armHL && <Path d={armHL.d} fill={armHL.color} opacity={armHL.o} />}
         <Path d={capsule(elbow, wrist, 6.5, 4.5, 3, 1)} fill={BASE} stroke={RIM} strokeWidth={1.1} />
       </Svg>
 

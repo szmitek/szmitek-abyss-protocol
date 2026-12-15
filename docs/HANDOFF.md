@@ -1,3 +1,255 @@
+# Integrated Android training candidate
+
+This branch brings together #60–67 for review against the APK23 source
+commit `9e34192`. It includes the offline briefing, workout checkpoints,
+save confirmation and retry, exercise records and existing technique
+guides. See [the repeatable flow check](../tools/android/TRAINING.md)
+and [catalog scope](EQUIPMENT_GUIDES.md).
+
+An initial walk-through found that some older guides, including Good
+Morning and Step Jack, had only one visible frame with motion reduced.
+All three renderers now start still, allow both positions to be viewed
+manually and offer playback only when permitted. Quests cannot offer an
+empty briefing. Arc Review keeps local facts and text inspection. The
+development mock and fictional coach require an explicit demo build.
+
+## Synthetic checks
+
+| Beginner preset | Completed | Sets | Guide checks in sessions | XP | Scheduled rest days observed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| General fitness, 20 minutes, four per week, no equipment | 5 | 54 | 30 | 860 | 3 |
+| Strength, 10 minutes, daily, dumbbells | 5 | 30 | 20 | 740 | 0 |
+
+The exercise counts refer to occurrences in sessions. The simulated clock
+is accelerated. Each workout was restarted after two sets and checked again
+in Progress after saving. Session two in each preset included a write failure
+and a double retry. Earlier history and recorded loads were checked. The
+test also covers a null profile, a missing quest, an empty briefing, and all
+exercises excluded after five completed workouts. It never resets exclusions.
+
+## Distribution remains separate
+
+Do not merge as a release step. The existing main push workflow can publish
+an Android preview under the previous release tag. This candidate leaves
+that workflow and the production app configuration untouched. A future
+in-place build must use the existing application ID, a higher version code
+and a certificate verified against APK23 before distribution. The isolated
+emulator package cannot establish that compatibility. No physical phone
+or personal data is part of these checks.
+
+# Draft checkpoint — equipment and full-week previews after #66
+
+See [equipment guides](EQUIPMENT_GUIDES.md) for the paired audit,
+technique references and all 35 remaining text-only movements.
+The 18 additional guides are available inside active sessions. The
+generator, saved data, restrictions and reward calculations are unchanged.
+The synthetic audit covers six presets. Native checks use a separate
+disposable test branch. No release or production update was prepared.
+
+# Draft checkpoint — everyday training after #65
+
+Based on `b7f681f` (the foot and hand contact fixes on #65). No release or
+storage change. **Quests → Begin Quest** shows the latest three eligible
+sessions from the preceding 28 calendar days. The briefing uses recorded
+work sets for matching unweighted movements, separates seconds and reps,
+and never estimates legacy performance from a target. Load and machine
+context stay in the existing set form. Reduced and return plans keep their
+own limits. Opening or closing the briefing does not change the prescription.
+
+**Accept Directive** opens the normal workout. Ten additional movements
+have two stills, a cue and optional playback. The guide registry now covers
+41 of 94 exercises, counting existing poses and sprites. A missing guide
+is marked in the briefing and workout. The generator never trades an
+exclusion for a guide. An empty eligible pool or empty prescription list
+now produces a non-executable zero-XP status instead of throwing or making
+an empty training plan. No restrictions are reset.
+
+## Synthetic verification
+
+Run `npm test` or `node --experimental-strip-types --test tests/guideCoverage.test.ts`.
+The original 20-minute beginner first day on 2026-09-07 across 200 IDs
+selected 23 different movements. All 200 plans now had a guide for every
+movement (15 before this change). A separate matrix combines six dates,
+five IDs, with/without history and clear vs limited calibration with four
+exclusions per preset. The table counts generated daily plans with a guide
+for every exercise. Weekly sessions were also checked for compatibility.
+
+| Preset | Fully guided plans | Guided exercise slots |
+| --- | ---: | ---: |
+| General fitness, no equipment | 120/120 | 720/720 |
+| Strength, no equipment | 120/120 | 480/480 |
+| Conditioning, bands and mat | 110/120 | 830/840 |
+| Muscle, dumbbells and bench | 60/120 | 566/720 |
+| Strength, cable and machines | 3/120 | 741/1080 |
+| Mobility, mat | 120/120 | 720/720 |
+| Total | 533/720 | 4057/4560 |
+
+This is a deterministic sample, not an estimate of user prevalence. The
+test prints missing exercise IDs for each preset. Machine and dumbbell
+guidance remains incomplete. No eligibility rules were relaxed.
+
+337 tests, lint, typecheck and offline Android export passed locally. A
+temporary renderer exercised the actual app entry, store and screens with
+mock native controls and synthetic storage. It checked all ten new guides
+with reduced motion initially enabled and toggled during playback, both
+fallback states, briefing re-entry, resume, write retry and one XP award.
+The two reference plans each logged ten sets. Inspecting 201 sampled
+frames per new movement checks support geometry, not clinical correctness.
+
+[Native baseline](https://github.com/szmitek/szmitek-abyss-protocol/actions/runs/49557663141)
+tested an in-place update from isolated APK23 sources to b7f681f. This
+draft still needs native layout, controls and persistence verification on
+Android. No signed candidate or public artifact was created for it.
+
+---
+
+# Draft checkpoint — training, technique and confirmed saves
+
+Stacked on #64 at `996a4a7`. The updated user priority brings technique
+guidance into everyday training alongside reliable local completion.
+
+From **Quests → Begin Quest → Accept Directive** open the active exercise.
+**Play Motion** loops a schematic guide in place. **Stop Preview** and
+**Show …** switch to still poses. With reduced motion or an unknown setting
+the two positions and written instructions remain available. No guide
+control writes sets, pauses the workout, awards XP or starts a workout timer.
+The new diagrams are original SVG geometry, plus the existing squat rig.
+There are no new assets, packages or network calls.
+
+The generator uses Player ID, date and training history. For the reference
+beginner (general fitness, 20 minutes, four days/week, no equipment, clear
+baseline, normal readiness, local-1788782400000 on 2026-09-07), all six
+exercises have the controls. They are hip circles, bodyweight squat, wall
+push-up, crunch, glute bridge and wall slide. With a previous workout the
+second fixture uses torso twist, reverse lunge, hollow tuck, donkey kick,
+wall push-up and wall slide. Ten distinct exercises have interactive
+instructions. Across all 94 exercises, 31 have some motion guide. Other
+plans can still contain exercises with written cues only.
+
+The last set now asks for feedback before confirmation. The reward screen
+waits for a validated snapshot to be written and read back before reporting
+a device save. A lost acknowledgement succeeds only on exact byte equality.
+Retry reuses the current snapshot and is guarded against rapid taps. Returning
+to the foreground retries an unconfirmed completion. Keep the app open until
+confirmation. A persistent storage failure requires resolving the write error
+before leaving the report. Process death before a successful write can restore
+only the previous checkpoint. No saved data format or storage key changes.
+
+Local verification passed 325 tests, typecheck and lint. A temporary React
+renderer ran the App, store, workout UI and repository with synthetic data,
+simulated native controls, clock and in-memory storage. It resumed after one
+set and reopened after completion and dismissal. Each ten-set run added one
+172 XP entry. Both double-tap retry and foreground recovery retained the
+earlier workout. The two reference plans passed inline playback, still pose,
+reduced-motion and unchanged-session checks. Physical Android, layout,
+performance, signing and in-place update are unverified. See the
+[local Android candidate instructions](../tools/android/TRAINING.md).
+
+---
+
+# Draft checkpoint — best recorded work set
+
+Stacked on #63 at `fdc5339`. Roadmap milestone 7 starts with a read-only
+statistic in **Progress → Exercise development**. Search for an exercise
+and open its history to see the record date and set number. Prescribed
+targets remain separate. The statistic is available without the demo flag.
+
+- Regular completed workouts contribute valid positive reps or seconds.
+  Loaded sets rank by kg first, then reps. Exact ties retain the first set.
+  Machine records require matching setup identity, location and label.
+- Warm-ups, return sessions, Rank Trials, legacy targets and unidentified
+  machines stay in history but cannot set a record. Opening Progress adds
+  no XP or AP and writes nothing to storage. No format change is needed.
+
+Local verification passed 320 tests, typecheck, lint and Android Expo export.
+A temporary React renderer with a synthetic store and simulated native views
+drove App → bottom navigation → Progress → search → exercise history → back
+and reopened the tab. Empty history showed zero XP. The populated fixture
+kept 35 XP, identical records and an unchanged snapshot. Two machines
+remained separate. The #63 demo decision checks also passed. Native layout
+and Android lifecycle have not been verified on an emulator or phone.
+
+---
+
+# Draft checkpoint — missing equipment in the demo coach
+
+Stacked on #62 at `82eebc0`. The [equipment scenarios](TEXT_REVIEW_DELIVERY.md#missing-equipment-in-the-next-fictional-session)
+offer one local squat substitution or explain why none is available.
+The default demo scenario still offers a wall push-up target reduction.
+The demo entry remains disabled unless `EXPO_PUBLIC_ARC_REVIEW_DEMO=1`.
+No model, device data, storage, build workflow or APK changes.
+
+Local verification passed all 316 tests, typecheck, lint and both Android
+Expo exports. A temporary React renderer with simulated native controls
+exercised Progress → Arc Review → Test Analysis → preview → consent →
+report → decision → resume. A repeated submission made one mock call.
+Conflicting taps preserved the first choice. Exclusion hid both actions.
+The synthetic store stayed unchanged. Without the flag the entry was hidden.
+Native Android layout, process lifecycle and in-place upgrade remain untested.
+The separate APK24 build helper still pins #62 and excludes this draft.
+
+---
+
+# Draft checkpoint — one synthetic coach decision
+
+Stacked on #61 at `fa1abc1`. The validated demo report can offer one
+[local coach decision](TEXT_REVIEW_DELIVERY.md#one-synthetic-coach-decision)
+for the next fictional session. The final sample set is marked too hard.
+The app uses the generator's existing reduction rule and checks the sample
+equipment, movement and health constraints. Acceptance changes the in-memory
+sample plan only. No model proposals, live training changes, persisted
+decisions, migration, publication or paid calls are enabled.
+
+The combined review of #60–62 also found that an array containing "FACT"
+could bypass comparison with the recorded value. The shared response validator
+now requires literal strings for claim type, confidence level, status and
+error code. Regression tests reject the malformed report on initial submission
+and recovery before a coach decision becomes available.
+
+Local checks passed with 311 tests, typecheck, lint and Android Expo exports
+with the flag enabled and unset. A temporary React renderer exercised both
+choices from Progress, repeated taps, recovery and an unchanged synthetic
+store. Physical Android layout and lifecycle remain unverified.
+
+---
+
+# Draft checkpoint — offline Arc Review status recovery
+
+Stacked on PR #60 at `8be317c`. The opt-in synthetic demo can now return to
+Arc Review and resume a submitted operation. The separate status read carries
+only a reference. Dropped replies, timeout and repeated status checks do not
+start another analysis. The operation remains in memory within Arc Review.
+[Transport and recovery](TEXT_REVIEW_DELIVERY.md#offline-transport-and-recovery)
+describes the boundary. No external model, credential, deployment, release,
+profile write or migration is involved.
+
+Verification included 301 tests, typecheck, lint and an Android Expo export.
+A temporary React renderer exercised Progress → Arc Review → test consent →
+run and return → pending → check status → report with simulated native controls.
+It also checked validation failure, duplicate taps and exit with an unchanged
+synthetic store. Native device interaction, Android process lifecycle and
+in-place upgrade with existing data remain unverified.
+
+---
+
+# Draft checkpoint — synthetic Arc Review test
+
+Based on APK23 source at `9e34192`. The opt-in demo runs the existing offline
+mock on a synthetic four-week arc after a preview and explicit zero-cost
+confirmation. The personal preview remains read-only. See
+[the test walkthrough](TEXT_REVIEW_DELIVERY.md#local-test-on-a-fictional-arc).
+The build flag defaults to off. No paid benchmark, remote provider, training
+change, persistence migration, version bump or release is part of this draft.
+
+Local verification used Node 24, TypeScript, ESLint, 294 tests and Expo Android
+exports with and without the opt-in flag. A temporary React renderer with
+simulated native controls and an empty synthetic store exercised Progress,
+Arc Review, JSON inspection, withdrawal, double tap, validation failure, expiry
+and exit. Physical Android layout, in-place upgrade and preserved device history
+remain unverified. Keep the installed profile and history intact.
+
+---
+
 # Current checkpoint — strict text Arc Review schema, APK23 source
 
 This package adds the mobile-safe `arcTextSchema.ts` validator, invoked before generating the proposed Arc Review text payload. Unknown nested keys and incomplete fields in records, tests, measurements, statistics, set logs and arc context are rejected rather than silently included in the preview. Synthetic tests cover populated records and negative cases. Android versionCode is advanced to 23 for this client validation change.

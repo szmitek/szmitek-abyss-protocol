@@ -1,7 +1,9 @@
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { EQUIPMENT, type WorkoutPlan } from '../../domain/types.ts';
+import { hasMovementGuide } from '../../domain/rig/guideAvailability.ts';
+import { buildQuestRecap } from '../../domain/questRecap.ts';
+import { EQUIPMENT, type UserProfile, type WorkoutHistoryEntry, type WorkoutPlan } from '../../domain/types.ts';
 import { ARC_DIRECTIVE_COPY } from '../../domain/arcDirective.ts';
 import { GlowButton } from './GlowButton.tsx';
 import { colors, radius, spacing } from '../theme.ts';
@@ -9,12 +11,15 @@ import { colors, radius, spacing } from '../theme.ts';
 interface QuestBriefingProps {
   visible: boolean;
   plan: WorkoutPlan | null;
+  profile: UserProfile;
+  history: readonly WorkoutHistoryEntry[];
   onAccept: () => void;
   onClose: () => void;
 }
 
-export function QuestBriefing({ visible, plan, onAccept, onClose }: QuestBriefingProps) {
-  if (!plan) return null;
+export function QuestBriefing({ visible, plan, profile, history, onAccept, onClose }: QuestBriefingProps) {
+  if (!plan || plan.kind !== 'training' || !plan.exercises.length) return null;
+  const recap = visible ? buildQuestRecap(plan, profile, history) : null;
   const bodyweightOnly = plan.exercises.every(({ exercise }) =>
     exercise.requiredEquipment.length === 1 && exercise.requiredEquipment[0] === EQUIPMENT.NONE,
   );
@@ -43,6 +48,14 @@ export function QuestBriefing({ visible, plan, onAccept, onClose }: QuestBriefin
               <Text style={styles.verificationValue}>{bodyweightOnly ? 'BODYWEIGHT // VERIFIED' : 'EQUIPMENT // VERIFIED'}</Text>
             </View>
 
+            {recap ? (
+              <View style={styles.recap}>
+                <Text style={styles.recapLabel}>LAST 28 DAYS · OFFLINE</Text>
+                <Text style={styles.recapSummary}>{recap.summary}</Text>
+                <Text style={styles.recapCue}>{recap.cue}</Text>
+              </View>
+            ) : null}
+
             <View style={styles.sequenceList}>
               {plan.exercises.map((item, index) => (
                 <View key={item.exercise.id} style={styles.sequence}>
@@ -50,8 +63,12 @@ export function QuestBriefing({ visible, plan, onAccept, onClose }: QuestBriefin
                   <View style={styles.sequenceCopy}>
                     <Text style={styles.sequenceName}>{item.exercise.name}</Text>
                     <Text style={styles.sequenceMeta}>{item.selectionReasons?.map((reason) => reason.label).join(' · ') ?? item.exercise.primaryMuscle.toUpperCase()}</Text>
+                    {!hasMovementGuide(item.exercise.id) ? <Text style={styles.noMotion}>Text only · no motion guide</Text> : null}
+                    {recap?.previous.has(item.exercise.id) ? (
+                      <Text style={styles.previous}>Last · {recap.previous.get(item.exercise.id)}</Text>
+                    ) : null}
                   </View>
-                  <Text style={styles.sequenceTarget}>{item.sets} × {item.target}{item.exercise.repType === 'seconds' ? ' SEC' : ''}</Text>
+                  <Text style={styles.sequenceTarget}>{item.sets} × {item.target}{item.exercise.repType === 'seconds' ? ' SEC' : ' REPS'}</Text>
                 </View>
               ))}
             </View>
@@ -105,13 +122,19 @@ const styles = StyleSheet.create({
   verificationRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: spacing.lg, padding: spacing.sm, borderRadius: radius.sm, backgroundColor: 'rgba(85,230,177,0.06)', borderWidth: 1, borderColor: 'rgba(85,230,177,0.2)' },
   verificationLabel: { color: colors.textDim, fontSize: 7, fontWeight: '900', letterSpacing: 1.2 },
   verificationValue: { color: colors.success, fontSize: 7, fontWeight: '900', letterSpacing: 1 },
+  recap: { marginTop: spacing.md, padding: spacing.md, gap: spacing.xs, borderRadius: radius.md, backgroundColor: 'rgba(41,182,255,0.08)' },
+  recapLabel: { color: colors.primary, fontSize: 11, fontWeight: '900', letterSpacing: 0.8 },
+  recapSummary: { color: colors.text, fontSize: 14, lineHeight: 20, fontWeight: '700' },
+  recapCue: { color: colors.textMuted, fontSize: 13, lineHeight: 19 },
+  noMotion: { color: colors.warning, fontSize: 12, lineHeight: 17, marginTop: spacing.xs },
+  previous: { color: colors.textMuted, fontSize: 12, lineHeight: 17, marginTop: spacing.xs },
   sequenceList: { marginTop: spacing.md, borderTopWidth: 1, borderTopColor: 'rgba(147,164,195,0.14)' },
-  sequence: { minHeight: 56, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: 'rgba(147,164,195,0.1)' },
+  sequence: { minHeight: 56, paddingVertical: spacing.sm, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: 'rgba(147,164,195,0.1)' },
   sequenceIndex: { width: 28, color: colors.primary, fontSize: 9, fontWeight: '900' },
   sequenceCopy: { flex: 1, paddingRight: spacing.sm },
-  sequenceName: { color: colors.text, fontSize: 11, fontWeight: '800' },
+  sequenceName: { color: colors.text, fontSize: 14, fontWeight: '800' },
   sequenceMeta: { color: colors.primary, fontSize: 6, lineHeight: 9, fontWeight: '900', letterSpacing: 0.8, marginTop: 3 },
-  sequenceTarget: { color: colors.textMuted, fontSize: 9, fontWeight: '800' },
+  sequenceTarget: { color: colors.text, fontSize: 13, fontWeight: '800' },
   rewardBox: { alignItems: 'center', marginTop: spacing.lg, padding: spacing.md, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, backgroundColor: 'rgba(41,182,255,0.06)' },
   rewardLabel: { color: colors.textMuted, fontSize: 7, fontWeight: '900', letterSpacing: 1.4 },
   rewardValue: { color: colors.primary, fontSize: 21, fontWeight: '900', marginTop: 3, textShadowColor: colors.primary, textShadowRadius: 9 },

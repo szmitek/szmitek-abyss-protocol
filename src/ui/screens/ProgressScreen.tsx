@@ -7,7 +7,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { EXERCISE_BY_ID } from '../../data/exercises.ts';
 import { toDateKey } from '../../domain/date.ts';
-import { buildActivityWeeks, buildExerciseInsights, type ExerciseInsight } from '../../domain/insights.ts';
+import { buildActivityWeeks, buildExerciseInsights, type ExerciseInsight, type WorkSetRecord } from '../../domain/insights.ts';
 import type { TrainingArcDecision, UserProfile, WorkoutHistoryEntry } from '../../domain/types.ts';
 import { Screen } from '../components/Screen.tsx';
 import { SystemPanel } from '../components/SystemPanel.tsx';
@@ -67,17 +67,23 @@ export function ProgressScreen({ profile, history }: { profile: UserProfile; his
       <GlowButton label="COMPARE CHECKS, PHOTOS & WELLBEING" onPress={() => setEvidenceOpen(true)} />
       <GlowButton label="BODY MEASUREMENTS" onPress={() => setBodyOpen(true)} />
       <GlowButton label="WEEKLY SUMMARY · OFFLINE" onPress={() => setWeeklyReviewOpen(true)} />
-      <GlowButton label="ARC REVIEW · DEVELOPMENT MOCK" onPress={() => setArcProgressOpen(true)} />
+      <GlowButton label="ARC REVIEW · OFFLINE" onPress={() => setArcProgressOpen(true)} />
       <ActivityPanel weeks={weeks} />
       <SystemPanel eyebrow="PROGRESSION SIGNALS" title={insights.length ? 'Exercise development' : 'Awaiting data'}>
         <Text style={styles.explanation}>Inspect every exercise you have completed. Targets reflect logged prescriptions; a higher target alone does not prove improved technique.</Text>
         {insights.length > 0 ? <TextInput accessibilityLabel="Search completed exercises" value={query} onChangeText={(value) => { setQuery(value); setExerciseLimit(8); }} placeholder="Search exercises" placeholderTextColor={colors.textDim} autoCorrect={false} style={styles.search} /> : null}
         {filteredInsights.length === 0 ? <Text style={styles.explanation}>{insights.length ? 'No matching exercise.' : 'Complete a protocol to create your first exercise record.'}</Text> : filteredInsights.slice(0, exerciseLimit).map((insight) => {
           const unit = insight.repType === 'seconds' ? 'SEC' : insight.repType === 'reps' ? 'REPS' : 'UNITS UNKNOWN';
+          const record = insight.bestSets[0];
+          const best = record && (record.set.machineSetup ? 'Best sets by machine' : `Best set · ${recordLabel(insight, record)}`);
           const improved = insight.latestTarget > insight.firstTarget;
           return (
-            <Pressable key={insight.exerciseId} accessibilityRole="button" accessibilityLabel={`Open ${insight.name} history, ${insight.sessions} sessions`} onPress={() => setExerciseId(insight.exerciseId)} style={styles.insightRow}>
-              <View style={styles.insightCopy}><Text style={styles.insightName}>{insight.name}</Text><Text style={styles.insightMeta}>{insight.sessions} {insight.sessions === 1 ? 'SESSION' : 'SESSIONS'} · VIEW HISTORY</Text></View>
+            <Pressable key={insight.exerciseId} accessibilityRole="button" accessibilityLabel={`Open ${insight.name} history, ${insight.sessions} sessions${best ? ', ' + best : ''}`} onPress={() => setExerciseId(insight.exerciseId)} style={styles.insightRow}>
+              <View style={styles.insightCopy}>
+                <Text style={styles.insightName}>{insight.name}</Text>
+                <Text style={styles.insightMeta}>{insight.sessions} {insight.sessions === 1 ? 'SESSION' : 'SESSIONS'} · VIEW HISTORY</Text>
+                {best ? <Text style={styles.best}>{best}</Text> : null}
+              </View>
               <View style={styles.insightValue}><Text style={[styles.insightTarget, improved && styles.insightImproved]}>{insight.firstTarget} → {insight.latestTarget}</Text><Text style={styles.insightUnit}>{unit}</Text></View>
             </Pressable>
           );
@@ -117,6 +123,36 @@ export function ProgressScreen({ profile, history }: { profile: UserProfile; his
   );
 }
 
+function recordLabel(insight: ExerciseInsight, { set }: WorkSetRecord) {
+  const reps = set.actual === 1 ? '1 rep' : `${set.actual} reps`;
+  if (set.loadKg === null) return insight.repType === 'seconds' ? `${set.actual} sec` : reps;
+  const loading = EXERCISE_BY_ID.get(insight.exerciseId)?.loading;
+  const unit = loading === 'per-hand' ? 'each' : loading === 'stack' ? 'marked' : 'total';
+  return `${set.loadKg} kg ${unit} × ${reps}`;
+}
+
+function BestSetPanel({ insight }: { insight: ExerciseInsight }) {
+  const first = insight.bestSets[0];
+  if (!first) {
+    if (EXERCISE_BY_ID.get(insight.exerciseId)?.loading !== 'stack') return null;
+    return <Text style={styles.explanation}>Log a work set on an identified machine during regular training to see its best set.</Text>;
+  }
+  const rule = first.set.loadKg !== null ? 'Heaviest logged load, then most reps at that load.'
+    : insight.repType === 'seconds' ? 'Longest timed work set.' : 'Most reps in one work set.';
+  return <SystemPanel eyebrow="RECORDED WORK" title={first.set.machineSetup ? 'Best set by machine' : 'Best set'} accent="purple">
+    {insight.bestSets.map((record) => {
+      const machine = record.set.machineSetup;
+      return <View key={machine ? JSON.stringify([machine.id, machine.location, machine.label]) : 'best'} style={styles.sample}>
+        {machine ? <Text style={styles.insightName}>{machine.location.toUpperCase()} · {machine.label}</Text> : null}
+        <Text style={styles.record}>{recordLabel(insight, record)}</Text>
+        <Text style={styles.explanation}>{record.dateKey} · Set {record.setNumber}</Text>
+      </View>;
+    })}
+    <Text style={styles.explanation}>{rule} Warm-ups, Rank Trials, return sessions and targets alone are excluded.
+      {first.set.machineSetup ? ' Only identified machines are included.' : ''}</Text>
+  </SystemPanel>;
+}
+
 function ExerciseHistoryScreen({ insight, onBack }: { insight: ExerciseInsight; onBack: () => void }) {
   const [limit, setLimit] = useState(12);
   const unit = insight.repType === 'seconds' ? 'sec' : insight.repType === 'reps' ? 'reps' : 'units unknown';
@@ -125,6 +161,7 @@ function ExerciseHistoryScreen({ insight, onBack }: { insight: ExerciseInsight; 
     <SystemPanel eyebrow="TARGET PER SET" title={`${insight.firstTarget} → ${insight.latestTarget} ${unit}`}>
       <Text style={styles.explanation}>Highest recorded target: {insight.bestTarget} {unit}. Compare targets together with completed sets and perceived difficulty. Changes of exercise variant have separate records.</Text>
     </SystemPanel>
+    <BestSetPanel insight={insight} />
     <SystemPanel eyebrow="ALL EXPOSURES" title="Session records">
       {[...insight.samples].reverse().slice(0, limit).map((sample) => <View key={sample.id} style={styles.sample}>
         <Text style={styles.insightName}>{sample.dateKey} · {sample.sets} × {sample.target} {unit}</Text>
@@ -177,8 +214,10 @@ const styles = StyleSheet.create({
   metricValue: { color: colors.text, fontSize: 23, fontWeight: '900' },
   metricLabel: { color: colors.textMuted, fontSize: 8, fontWeight: '900', letterSpacing: 1.1, marginTop: 6 },
   explanation: { color: colors.textMuted, fontSize: 12, lineHeight: 19 },
+  best: { color: colors.primary, fontSize: 12, fontWeight: '700', marginTop: 4 },
+  record: { color: colors.primary, fontSize: 18, fontWeight: '800' },
   insightRow: { minHeight: 62, flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderTopColor: 'rgba(147,164,195,0.1)' },
-  insightCopy: { flex: 1, paddingRight: spacing.sm },
+  insightCopy: { flex: 1, paddingRight: spacing.sm, paddingVertical: spacing.sm },
   insightName: { color: colors.text, fontSize: 12, fontWeight: '800' },
   insightMeta: { color: colors.textMuted, fontSize: 10, fontWeight: '800', marginTop: 4 },
   insightValue: { alignItems: 'flex-end' },

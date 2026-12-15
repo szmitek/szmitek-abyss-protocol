@@ -1,4 +1,105 @@
-# Text Arc Review delivery contract — offline preparation
+# Text Arc Review delivery contract
+
+## Local test on a fictional arc
+
+The test is off by default. To opt in for one local Expo session, run
+`EXPO_PUBLIC_ARC_REVIEW_DEMO=1 npm start -- --offline`. Restart without the flag
+to return to the default interface. No private configuration is required.
+
+1. Open **Progress → Arc Review · Development Mock → Test Analysis · Fictional Data**.
+   This separate route works even with no personal arc. The regular
+   **Inspect Text AI Data · Offline** view stays read-only.
+2. Inspect the June 1–28 sample, expand the exact JSON and compare the SHA-256.
+   The test builds four fictional workouts without receiving an AppStore snapshot.
+   No photo references, credentials, files or previous reports enter the mock.
+3. Check the local provider, Arc Review session retention and 0 PLN maximum. Agree,
+   withdraw consent and confirm the run button disappears. Agree again and tap
+   **Run Test Once** twice. Expect a single marked test report with four sessions
+   and a change from 16 to 22 recorded wall push-ups across the first and last
+   sessions. This measures session volume. Recovery remains unknown.
+4. Choose **Back to Arc Review** and then **Resume Test · Check Status**.
+   The same request ID and report should reappear. **Exit Test** discards the
+   operation. Reopening the test then creates a new ID and requires fresh consent.
+5. To leave before the response arrives, choose **Run & Return to Arc Review**
+   after confirmation. Resume the test. If the adapter is still busy or the
+   response was lost, **Check Test Status** reads the same operation again.
+   The 10-minute quote expires at the UTC month boundary if that comes first.
+   Expiry blocks new execution and still allows retrieval of a submitted result.
+
+## One synthetic coach decision
+
+After a validated report, **Demo Coach** offers a change to the next fictional
+wall push-up session. The sample progresses from 2 × 8 to 2 × 11. The final
+set on June 23 is marked too hard. The local rule follows the report's
+volume comparison to this recorded set and uses the same target reduction
+and exercise minimum as the workout generator. Missing or incompatible
+evidence, safety holds and failed reports suppress the proposal. The mock
+response must still contain an empty list of plan changes.
+
+- Before either choice, the demo plan stays at 2 × 11. Approving a review
+  only authorizes the analysis.
+- **Accept Demo Change** updates only the sample target to 2 × 9.
+- **Reject Demo Change** retains 2 × 11.
+
+The first choice wins for that request. Returning to Arc Review and resuming
+the test preserves the decision, even after repeated taps or status reads.
+**Exit Test** or leaving Arc Review discards the sample plan. A fresh test
+requires fresh consent and begins undecided. The plan has no AppStore,
+workout history, XP, storage or backup connection.
+
+## Missing equipment in the next fictional session
+
+From the same **Test Analysis · Fictional Data** screen, choose a scenario
+before consent. Switching generates a new request ID, preview and quote.
+After consent, withdraw it to switch. After submission, only **Exit Test**
+or leaving Arc Review allows a new test.
+
+- **Try Missing Dumbbells** uses four sample goblet squat workouts with a
+  6 kg dumbbell. The next session has bodyweight equipment only. Inspect
+  the JSON, agree and run the test. The local coach follows the validated
+  volume comparison to the last workout. It explains the missing equipment
+  and offers **Dumbbell Goblet Squat → Bodyweight Squat** at 2 × 11.
+  Acceptance changes just that exercise in memory. Rejection retains the
+  goblet squat. Neither action changes recorded loads or repetitions.
+- **Try Excluded Substitute** adds a local exclusion for Bodyweight Squat.
+  The preview identifies this restriction outside the mock payload.
+  Expect **No suitable substitute** with no decision buttons. The demo
+  considers only this squat pair. It also checks equipment in both the
+  snapshot and sample profile, target bounds, safety and movement checks.
+- **Try Last Set Too Hard** restores the original wall push-up example
+  before consent. One test can offer at most one change.
+
+## Offline transport and recovery
+
+The in-memory ledger in `src/domain/textDelivery.ts` is also used by the
+developer prototype. Zero-cap instances accept explicitly free mock quotes
+only. The mobile SHA-256 implementation uses `@noble/hashes` and is checked
+against the Node digest of the canonical preview. A synchronous claim and a
+shared promise prevent duplicate execution. Consent can be withdrawn until
+the claim. No training or profile data is written.
+
+`src/data/reviewProvider.ts` composes the local adapter for each demo. The
+`ArcTransport` interface in `src/domain/arcTransport.ts` separates submission
+of the canonical package, quote and consent from status reads. A read carries
+only the operation ID, request ID and digest. The local adapter checks the
+confirmed quote and canonical bytes, then calls the existing mock-only
+`runWeeklyReview` with networking forbidden. The client verifies response
+identity, provenance, structure and evidence again, including on recovery.
+Invalid output closes the operation. Provider errors stay private.
+
+After a ten-second wait or an interrupted response, the app offers status
+lookup. Concurrent reads share one promise. The first completed or rejected
+outcome is final. Leaving the test for Arc Review keeps the operation in memory.
+**Exit Test**, leaving Arc Review for Progress or process loss discards it.
+A provider failure with no stored result can remain unresolved. No status
+check triggers another analysis.
+
+No result, consent or operation is written to storage or backups. Process loss
+ends the demo and cannot replay it. Durable recovery, authentication and any
+real provider integration remain separate work. The notes below describe the
+original design and earlier checkpoints.
+
+## Original delivery design
 
 Status: design only, 2026-10-09. No cloud adapter, endpoint, account, credential,
 network request or app activation is introduced. This follows the bounded A01 v2
