@@ -4,6 +4,7 @@ import Svg, { Circle, Ellipse, Line } from 'react-native-svg';
 
 import { TECHNIQUES, techniqueFrame, type TechniqueId } from '../../domain/rig/technique.ts';
 import { colors, radius } from '../theme.ts';
+import { isTrainingGuide, trainingView } from '../../domain/rig/trainingGuides.ts';
 
 const palette = { base: '#C8D9EB', primary: colors.primary, secondary: '#9484FF', surface: '#557091' };
 
@@ -30,7 +31,7 @@ export function TechniqueFigure({ id, moving, phase }: {
     return () => cancelAnimationFrame(frame);
   }, [moving]);
   const circular = ['hip-circles', 'torso-twist', 'arm-circles', 'skater-step'].includes(id);
-  const view = id === 'fire-hydrant' ? 'REAR ANGLE' : circular || id === 'wall-slide' ? 'FRONT' : 'SIDE';
+  const view = isTrainingGuide(id) ? trainingView(id) : id === 'fire-hydrant' ? 'REAR ANGLE' : circular || id === 'wall-slide' ? 'FRONT' : 'SIDE';
   const cycle = moving ? progress : phase * (circular ? 0.25 : 0.5);
   const { lines, head } = techniqueFrame(id, cycle);
   const label = moving ? 'LOOP' : TECHNIQUES[id][phase];
