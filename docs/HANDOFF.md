@@ -8,7 +8,13 @@ equipment, movement and health constraints. Acceptance changes the in-memory
 sample plan only. No model proposals, live training changes, persisted
 decisions, migration, publication or paid calls are enabled.
 
-Local checks passed with 309 tests, typecheck, lint and Android Expo exports
+The combined review of #60–62 also found that an array containing "FACT"
+could bypass comparison with the recorded value. The shared response validator
+now requires literal strings for claim type, confidence level, status and
+error code. Regression tests reject the malformed report on initial submission
+and recovery before a coach decision becomes available.
+
+Local checks passed with 311 tests, typecheck, lint and Android Expo exports
 with the flag enabled and unset. A temporary React renderer exercised both
 choices from Progress, repeated taps, recovery and an unchanged synthetic
 store. Physical Android layout and lifecycle remain unverified.
