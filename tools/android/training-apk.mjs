@@ -1,18 +1,19 @@
-// Offline training candidate from the checked-out commit. No CI or release integration.
+// Local unsigned training candidate from the checked-out commit. No CI or release integration.
 import { Buffer } from 'node:buffer';
 import console from 'node:console';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import process from 'node:process';
 
-const packageId = 'app.abyssprotocol.mobile';
+import { checkManifest, checkSigner, packageId, unsignedGradle } from './privateBuild.ts';
 const root = resolve(import.meta.dirname, '../..');
 const args = process.argv.slice(2);
 const prepare = args[0] === '--prepare-only';
-const reference = args[0] === '--compare' && args[1] ? resolve(args[1]) : null;
+const unsigned = args[0] === '--unsigned';
+const verify = args[0] === '--verify-signed';
 const sdk = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT;
 const buildTools = join(sdk || '', 'build-tools', '36.0.0');
 const env = { ...process.env, EXPO_NO_TELEMETRY: '1', EXPO_OFFLINE: '1', EXPO_NO_DOTENV: '1' };
@@ -44,27 +45,32 @@ function checkNativeTools() {
   }
   requireCheck(!missing.length, 'Missing native prerequisites: ' + missing.join(', '));
 }
-function verifyApk(file, version) {
-  const badging = execFileSync(join(buildTools, 'aapt'), ['dump', 'badging', file], { encoding: 'utf8' });
-  const match = /^package: name='([^']+)' versionCode='(\d+)'/m.exec(badging);
-  requireCheck(match && match[1] === packageId && Number(match[2]) === version, 'Wrong application ID or version code');
-  requireCheck(!/^application-debuggable/m.test(badging), 'Refusing a debuggable application');
-  const certs = execFileSync(join(buildTools, 'apksigner'), ['verify', '--print-certs', file], { encoding: 'utf8' });
-  const signatures = [...certs.matchAll(/^Signer #\d+ certificate SHA-256 digest: ([0-9a-f]{64})\s*$/gim)];
-  requireCheck(signatures.length === 1, 'Expected one verified signing certificate');
-  const digest = signatures[0][1].toLowerCase();
-  console.log(packageId, 'versionCode', version, 'verified certificate SHA-256', digest);
-  return digest;
+function verifyApk(file, approved) {
+  requireCheck(sdk && existsSync(file), 'Require Android SDK and local APK');
+  checkManifest(execFileSync(join(buildTools, 'aapt'), ['dump', 'badging', file], { encoding: 'utf8' }));
+  const signer = join(buildTools, 'apksigner');
+  if (approved !== undefined) {
+    const certs = execFileSync(signer, ['verify', '--print-certs', file], { encoding: 'utf8' });
+    console.log('Verified certificate SHA-256', checkSigner(certs, approved));
+  } else {
+    const result = spawnSync(signer, ['verify', file], { encoding: 'utf8' });
+    requireCheck(result.status === 1 && /Missing META-INF\/MANIFEST\.MF/.test(result.stderr),
+      'Expected an unsigned Gradle output. Stop and review the build.');
+  }
+  checkTraining(execFileSync('unzip', ['-p', file, 'assets/index.android.bundle'], { maxBuffer: 32 * 1024 * 1024 }));
+  console.log(packageId, '0.1.1 (24) APK SHA-256', createHash('sha256').update(readFileSync(file)).digest('hex'));
 }
 
 function main() {
   requireCheck(!process.env.CI && !process.env.GITHUB_ACTIONS, 'Local execution only');
-  requireCheck(!args.length || (prepare && args.length === 1) || (reference && args.length === 2),
-    'Usage: node tools/android/training-apk.mjs [--prepare-only | --compare /path/to/APK23.apk]');
+  requireCheck((prepare && args.length === 1) || (unsigned && args.length === 2)
+    || (verify && args.length === 3 && /^[0-9a-f]{64}$/i.test(args[2])),
+  'Usage: node tools/android/training-apk.mjs --prepare-only | --unsigned REVIEWED_SHA | --verify-signed FILE APPROVED_CERT_SHA256');
+  if (verify) return verifyApk(resolve(args[1]), args[2]);
   const source = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
+  requireCheck(prepare || args[1] === source, 'Expected the exact reviewed commit SHA');
   console.log('Building committed files only', source);
   if (!prepare) checkNativeTools();
-  const baseline = reference && verifyApk(reference, 23);
   process.umask(0o077);
   const work = mkdtempSync(join(tmpdir(), 'abyss-apk24-'));
   console.log('Local workspace', work);
@@ -76,7 +82,7 @@ function main() {
   const configPath = join(work, 'app.json');
   const config = JSON.parse(readFileSync(configPath, 'utf8'));
   requireCheck(config.expo.android.package === packageId && config.expo.android.versionCode === 24
-    && config.expo.version === '0.1.1', 'Unexpected Android candidate');
+    && config.expo.android.allowBackup === false && config.expo.version === '0.1.1', 'Unexpected Android candidate');
   run(work, 'npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund', '--prefer-offline']);
   const expo = join(work, 'node_modules/.bin/expo');
   run(work, expo, ['prebuild', '--platform', 'android', '--no-install', '--template', './node_modules/expo/template.tgz']);
@@ -84,6 +90,9 @@ function main() {
   const gradle = readFileSync(join(android, 'app/build.gradle'), 'utf8');
   requireCheck(gradle.includes("applicationId '" + packageId + "'") && /^\s*versionCode 24\s*$/m.test(gradle),
     'Unexpected generated Android configuration');
+  const manifest = readFileSync(join(android, 'app/src/main/AndroidManifest.xml'), 'utf8');
+  requireCheck(/<application\b[^>]*\bandroid:allowBackup="false"/.test(manifest), 'Expected Android backup opt-out');
+  writeFileSync(join(android, 'app/build.gradle'), unsignedGradle(gradle));
   if (prepare) {
     const output = join(work, 'probe');
     mkdirSync(output);
@@ -95,15 +104,10 @@ function main() {
     return;
   }
 
-  run(android, './gradlew', ['assembleRelease', '--no-daemon', '--no-scan']);
-  const apk = join(android, 'app/build/outputs/apk/release/app-release.apk');
-  const digest = verifyApk(apk, 24);
-  checkTraining(execFileSync('unzip', ['-p', apk, 'assets/index.android.bundle'], { maxBuffer: 32 * 1024 * 1024 }));
-  console.log('APK SHA-256', createHash('sha256').update(readFileSync(apk)).digest('hex'));
-  if (baseline) requireCheck(baseline === digest, 'Signing certificate mismatch. Do not install over APK23.');
-  console.log(baseline ? 'Certificate matches supplied APK23. In-place upgrade untested.'
-    : 'APK23 signing certificate not compared. Upgrade compatibility unknown.');
-  console.log('Local test candidate only', apk);
+  run(android, './gradlew', [':app:assembleRelease', '--no-daemon', '--no-scan']);
+  const apk = join(android, 'app/build/outputs/apk/release/app-release-unsigned.apk');
+  verifyApk(apk);
+  console.log('Unsigned local input for separate offline review only', apk);
 }
 try { main(); } catch (error) {
   console.error(error.message);

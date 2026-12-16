@@ -30,67 +30,51 @@ The locked Expo version was 57.0.16. Its generated Gradle release configuration
 selects the debug signer. The binary confirms the match independently of the
 template. No private signing material is needed to verify this finding.
 
-**Do not release the current same-ID candidate as a trusted update.**
-A separate application ID and an independently controlled release signer
-would allow both apps to coexist. This requires a decision first. Keep APK23
-installed and test the [Vault transfer](TRAINING.md#data-vault-transfer) on
-a synthetic device before delivery. A data-only export excludes photos.
-The JSON includes unencrypted health data. Choose the verified local
-**Abyss · Review backup** target directly. If it is unavailable, use the
-manual picker with a trusted local file or stop. Check profile, history,
-settings and XP after restarting both apps. Never erase the original to
-resolve a conflict.
+## Private clean installation
 
-## Separate decisions
+The Android candidate uses `app.abyssprotocol.training`, 0.1.1 (24), with
+Android backup disabled. It has its own sandbox. Leave APK23 installed and
+untouched. Onboarding creates a new profile. No transfer is required.
+[Data Vault](TRAINING.md#data-vault-transfer) remains available by choice.
 
-The checks below describe the original same-ID candidate. Its signer
-requirement fails for APK23. A side-by-side release must first revise the
-ID check and replace the in-place rehearsal with a two-installation test.
+1. Review the exact integrated commit and Quality result. If merging is
+   approved separately, include the workflow safeguards above. The manual
+   **Android release preflight (read only)** on main checks the reviewed
+   full SHA, package, backup setting and version with `REVIEW APK24`.
+   A preflight grants no signing or distribution permission.
+2. Choose the owner of the long-term signing identity. Recommended owner
+   is the recipient. After explicit authorization, the owner creates a
+   dedicated Android release identity offline, keeps an encrypted independent
+   recovery copy and tests recovery. Protect the password separately.
+   Record the public certificate SHA-256 directly from the owner's trusted
+   tooling. Never send keys or passwords through chat, CI or the repository.
+3. On a trusted clean build host without signing material, follow the
+   [unsigned build instructions](TRAINING.md#native-build). Record the
+   reviewed commit and unsigned file SHA-256. Check that digest after
+   transfer to the isolated signing machine. Stop on any discrepancy.
+4. Only after signing approval, check alignment with Android Build Tools
+   (`zipalign -c -P 16 -v 4` with the APK path). Have the owner sign that
+   exact input offline with Android's apksigner to a new file. Never modify
+   the file after signing. Verify it from a trusted checkout with the
+   independently recorded public fingerprint. Record the resulting signed
+   file digest and signer alongside the source revision.
 
+       node tools/android/training-apk.mjs --verify-signed "$signed_apk" "$approved_cert_sha256"
 
-1. After an authorized merge, check Quality on the exact main SHA. With
-   separate permission to start review, run **Android release preflight
-   (read only)** on main with its full SHA and `REVIEW APK24`. An existing
-   `v0.1.1`, a stale checkout or a rerun blocks this check. Success grants
-   no approval. A person with write access must separately inspect drafts
-   and check again for tag collisions and main changes before releasing.
-2. Establish signer custody **before authorizing any signing**. The historical
-   [workflow](https://github.com/szmitek/szmitek-abyss-protocol/blob/9e34192a145f57029fa4aa165b13bd82b154ff2e/.github/workflows/android-preview.yml)
-   did not configure a private release signer. The Expo 57.0.16 template
-   selects development signing for release. Treat that identity as shared.
-   Matching a shared certificate can permit installation but cannot establish
-   exclusive publisher control. Never distribute a template-signed build as a
-   secure production update. A fresh key alone cannot update an existing
-   install. If trusted continuity cannot be established, stop and decide on
-   a separately signed, side-by-side migration with tested local transfer
-   before touching the original install.
-3. On a trusted offline host, use an independently authenticated APK23
-   reference and, only after signing approval, the exact proposed file.
-   Run each command on **both** files. Record the source SHA, file SHA-256
-   and single verified signer SHA-256 separately. Require identical trusted
-   signer fingerprints, package `app.abyssprotocol.mobile`, codes 23 and 24,
-   candidate version `0.1.1` and no debuggable flag. Stop on any uncertainty.
+5. Rehearse the exact signed file on an isolated compatible device with a
+   synthetic profile. Confirm initial zero history, a guided workout, save,
+   one history entry and one XP award after two cold starts. An emulator
+   build with a temporary signer cannot establish the release identity.
+6. Only after private delivery approval for that digest, transfer directly
+   by USB to a local folder on the recipient's device. Keep cloud sync off.
+   Read the copy back and compare SHA-256 before installation. Use the
+   Android system installer. Stop if offered an update or if Android reports
+   a conflict. Use **Open** on the installer to identify the new app
+   (version 0.1.1). Revoke any temporary install permission afterwards.
+   No public links, CI artifacts, GitHub release, tag or upload are needed.
 
-       sha256sum "$file"
-       apksigner verify --verbose --print-certs "$file"
-       aapt dump badging "$file"
-
-4. On a disposable Android device with a synthetic profile, record history,
-   sets and XP on the verified baseline. Save a local Vault backup and check
-   recovery separately. Update in place without uninstalling or wiping.
-   Cold-start twice, verify unchanged profile, history and XP, then resume
-   and complete one workout. Require one new entry and one XP grant.
-   The [isolated rehearsal](https://github.com/szmitek/szmitek-abyss-protocol/actions/runs/49620971314)
-   used another package and certificate. Repeat with the exact files.
-5. Obtain explicit distribution approval for that SHA, signer, file digest
-   and channel. Only then may a maintainer manually create a **new** release
-   in GitHub Releases if public distribution was approved. Target the reviewed
-   commit, use `v0.1.1` once and verify the delivered APK hash against the
-   independently recorded digest. Never replace a previous asset. The manual
-   UI relies on maintainer discipline. No repository access rules are changed.
-
-Before publication, stop and retain the current installation on any failure.
-After publication, halt distribution and use a compatible higher-code fix.
-Do not downgrade, uninstall or clear storage. Revert application changes
-separately, retaining the workflow safeguards. Restoring the old workflow
-can immediately republish on push.
+Before delivery, stop on any failure. Keep APK23 and all data intact.
+For subsequent training builds preserve the new ID and signer, increase
+the version code and test updates in place. Fix forward with a higher code.
+Never clear data, downgrade or uninstall to resolve an error. Revert code
+independently of the safeguards against automatic publication.

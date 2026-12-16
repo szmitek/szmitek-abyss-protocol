@@ -29,12 +29,13 @@ exercises excluded after five completed workouts. It never resets exclusions.
 
 ## Distribution remains separate
 
-This follow-up to #68 proposes Android 0.1.1 (24) under the same app ID.
-Include the workflow safeguard before any authorized merge of #68. The prior
-main workflow overwrites a preview asset. The new one only checks a deliberate
-request for review. See the [release checklist](../tools/android/RELEASE.md)
-for the signing blocker, history test and recovery. No earlier release
-authorization carries forward to this candidate.
+This follow-up to #71 proposes a clean Android installation, version
+0.1.1 (24), under `app.abyssprotocol.training`. APK23 remains independent.
+Import is optional. Keep the workflow safeguard from #69 in any authorized
+integration. The old main workflow overwrites a preview asset. Follow the
+[private release checklist](../tools/android/RELEASE.md) for a dedicated
+owner-controlled signer and local delivery. No earlier release authorization
+carries forward to this candidate.
 
 # Draft checkpoint — equipment and full-week previews after #66
 
