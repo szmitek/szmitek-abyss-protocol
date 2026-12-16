@@ -314,8 +314,21 @@ def train():
     press('SYNC READINESS', True)
     mark('Starting daily quest through the briefing')
     press('BEGIN QUEST', True)
-    press('ACCEPT DIRECTIVE', True)
-    initial,_ = find(r'0 / \d+ SETS')
+    initial = None
+    for attempt in range(12):
+        items = screen()
+        initial = next((i for i in items if re.fullmatch(r'0 / \d+ SETS', i[0])),None)
+        if initial:
+            break
+        accept = next((i for i in items if i[0]=='ACCEPT DIRECTIVE' and
+                       i[2].get('enabled')!='false' and i[1][3]-i[1][1]>35),None)
+        if accept and 80 < (accept[1][1]+accept[1][3])/2 < 2170:
+            mark('Tapping fully visible briefing action')
+            touch(accept)
+            time.sleep(1.5)
+        else:
+            scroll()
+    assert initial is not None
     count = int(initial[0].split()[2])
     assert 0 < count < 32
     mark('Completing prescribed sets using workout controls')
@@ -456,7 +469,7 @@ fi
 # Ensure the same calendar day spans completion, migration and both restarts.
 device shell settings put global auto_time_zone 0
 case "$(date -u +%H)" in
-  00|01|02|03|04|05|06|07|08|09|10|11) zone=Asia/Singapore ;;
+  09|10|11) zone=Asia/Singapore ;;
   *) zone=Pacific/Honolulu ;;
 esac
 device shell cmd alarm set-timezone "$zone"
