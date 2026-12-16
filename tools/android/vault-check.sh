@@ -586,6 +586,15 @@ if grep -qi 'documentsui' "$RUNNER_TEMP/stock"; then
 else
   echo 'No DocumentsUI share target advertised. Test-only local Save receiver provided' >&3
 fi
+# Ensure the same calendar day spans completion, migration and both restarts.
+device shell settings put global auto_time_zone 0
+case "$(date -u +%H)" in
+  00|01|02|03|04|05|06|07|08|09|10|11) zone=Asia/Singapore ;;
+  *) zone=Pacific/Honolulu ;;
+esac
+device shell cmd alarm set-timezone "$zone"
+device shell getprop persist.sys.timezone | grep -F "$zone"
+echo 'Same-day rehearsal scheduled away from midnight' >&3
 echo 'Installing disposable APK23 package' >&3
 device install "$RUNNER_TEMP/23.apk" | grep -F Success
 echo 'Installing disposable candidate package' >&3
