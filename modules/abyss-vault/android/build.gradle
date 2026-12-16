@@ -9,3 +9,11 @@ version = '1.0.0'
 android {
   namespace "app.abyssprotocol.vault"
 }
+
+expoModule {
+  canBePublished = false
+}
+
+dependencies {
+  implementation 'com.facebook.react:react-android'
+}
