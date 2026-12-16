@@ -70,7 +70,7 @@ function main() {
   console.log('Local workspace', work);
   // Copy only committed app inputs. No working-tree changes, .env, device data or native project.
   const archive = execFileSync('git', ['archive', source, '--', 'App.tsx', 'app.json', 'assets',
-    'expo-env.d.ts', 'index.ts', 'metro.config.mjs', 'package.json', 'package-lock.json', 'src', 'tsconfig.json'],
+    'expo-env.d.ts', 'index.ts', 'metro.config.mjs', 'package.json', 'package-lock.json', 'modules', 'src', 'tsconfig.json'],
   { cwd: root, maxBuffer: 32 * 1024 * 1024 });
   execFileSync('tar', ['-xf', '-'], { cwd: work, input: archive });
   const configPath = join(work, 'app.json');
