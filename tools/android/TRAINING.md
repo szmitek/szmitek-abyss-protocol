@@ -40,13 +40,33 @@ run this from the repository root in a separate Node 24 process.
 The check mounts the APK23 and candidate apps from source, uses separate
 in-memory stores, and transfers the JSON through the actual Vault code.
 Only synthetic records are used. The APK23 entry is **Status → Open Data
-Vault → Export Backup** after finishing a workout, with photos off. On a
-fresh candidate use **Restore Player Backup → Select Backup File**, review
-the counts, then **Replace Player Data**. This replaces the destination.
+Vault → Export Backup** after finishing a workout, with photos off.
+Choose **Abyss · Review backup** in Android Share. Verify the export date
+and counts, then explicitly choose **Replace Player Data** or **Cancel
+Restore**. This replaces the destination only on confirmation. To use a
+previously saved local file instead, open **Restore Player Backup → Select
+Backup File** on a fresh candidate or use the Vault under Status.
 The test checks cancellation, corruption, stale selections, recovery,
 two remounts and repeat import. It verifies the original record byte for
 byte. Native storage, sharing and picking are simulated. The test does
 not establish Android package coexistence or native file-provider support.
+
+### Android direct receiver
+
+The Android-only local Expo module accepts one temporary read grant for
+the APK23 FileProvider export path. It checks file length before allocation,
+reads at most 24 MiB plus an end check and requires strict UTF-8. A one-shot
+in-memory handoff enters the existing Vault checksum and schema checks.
+It creates no intermediate file and requests no storage permissions. The
+provider name and checksum cannot establish authenticity. Only accept a
+backup you just exported yourself. A new delivery invalidates any older
+preview, including when the new one fails. Shares during an active workout
+or restore are discarded. Finish that operation and export again.
+
+The receiver needs a separate destination package. This branch retains the
+current application ID and refuses self-shares. For the disposable emulator
+only, substitute the isolated sender's authority in the receiver. Do not
+merge CI fixtures, test IDs or fault injection into an app build.
 
 ## Local checks
 

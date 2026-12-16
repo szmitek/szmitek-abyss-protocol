@@ -35,8 +35,9 @@ A separate application ID and an independently controlled release signer
 would allow both apps to coexist. This requires a decision first. Keep APK23
 installed and test the [Vault transfer](TRAINING.md#data-vault-transfer) on
 a synthetic device before delivery. A data-only export excludes photos.
-The JSON includes unencrypted health data. Use an offline local destination
-only and stop if the share sheet has no such target. Check profile, history,
+The JSON includes unencrypted health data. Choose the verified local
+**Abyss · Review backup** target directly. If it is unavailable, use the
+manual picker with a trusted local file or stop. Check profile, history,
 settings and XP after restarting both apps. Never erase the original to
 resolve a conflict.
 
