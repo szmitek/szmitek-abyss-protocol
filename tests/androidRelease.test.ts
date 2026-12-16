@@ -66,7 +66,7 @@ test('review accepts the exact candidate and leaves the previous tag alone', () 
   assert.equal(pkg.version, app.version);
   assert.equal(app.version, '0.1.1');
   assert.equal(app.android.versionCode, 24);
-  assert.equal(app.android.package, 'app.abyssprotocol.mobile');
+  assert.equal(app.android.package, 'app.abyssprotocol.training');
   checkSource(request, source);
   assert.deepEqual(source.tags, ['v0.1.0-preview.4']);
 });
@@ -84,7 +84,7 @@ test('automatic events, reruns, wrong repo, ref, confirmation and stale commits 
 });
 
 test('wrong app ID, release name and stale Android version are rejected', () => {
-  for (const android of [{ ...app.android, package: 'test.only' }, { ...app.android, versionCode: 23 }]) {
+  for (const android of [{ ...app.android, package: 'app.abyssprotocol.mobile' }, { ...app.android, allowBackup: true }, { ...app.android, versionCode: 23 }]) {
     assert.throws(() => checkSource(request, { ...source, expo: { ...app, android } }));
   }
   assert.throws(() => checkSource(request, { ...source, expo: { ...app, version: '0.1.0' } }));

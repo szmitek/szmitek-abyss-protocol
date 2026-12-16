@@ -5,7 +5,7 @@ type Source = {
   head: string;
   main: string;
   tags: string[];
-  expo: { version: string; android: { package: string; versionCode: number } };
+  expo: { version: string; android: { package: string; versionCode: number; allowBackup: boolean } };
 };
 
 export function checkSource(env: Readonly<Record<string, string | undefined>>, source: Source) {
@@ -15,7 +15,7 @@ export function checkSource(env: Readonly<Record<string, string | undefined>>, s
   if (!/^[0-9a-f]{40}$/.test(source.head) || env.REVIEWED_SHA !== source.head
       || env.GITHUB_SHA !== source.head || source.main !== source.head) throw Error('Stale or invalid revision');
   const { version, android } = source.expo;
-  if (version !== '0.1.1' || android.package !== 'app.abyssprotocol.mobile' || android.versionCode !== 24) {
+  if (version !== '0.1.1' || android.package !== 'app.abyssprotocol.training' || android.versionCode !== 24 || android.allowBackup !== false) {
     throw Error('Unexpected Android candidate');
   }
   if (source.tags.includes('v' + version)) throw Error('Tag already exists');
@@ -29,5 +29,5 @@ if (import.meta.main) {
     tags: git('tag', '--list').split('\n'),
     expo: JSON.parse(readFileSync('app.json', 'utf8')).expo,
   });
-  console.log('Source checks passed. Certificate, file digest, upgrade test and separate release approval still required.');
+  console.log('Source checks passed. Certificate, file digest, clean install test and separate release approval still required.');
 }

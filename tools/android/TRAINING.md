@@ -1,12 +1,14 @@
 # Local training candidate for Android
 
-This adapts the local-only build helper from commit `432ff9d` to the training
-branch. Use a full checkout of the reviewed commit. Only committed sources
-from HEAD enter an isolated temporary copy. The helper disables the Arc
-Review demo and requires the committed Android version 0.1.1 (24).
-It refuses CI execution. This helper uses development signing for local
-experiments only. It cannot certify a release. See the
-[separate release checklist](RELEASE.md).
+Android 0.1.1 (24) starts independently under `app.abyssprotocol.training`.
+On a new installation choose a goal and complete calibration. Skip Restore
+to start with zero workouts. Open Quests, sync readiness, review the plan,
+accept, use the guide, log every set and submit feedback. Wait for
+**Workout saved on device** and check Progress after reopening the app.
+
+The local helper uses only committed app inputs from HEAD in a temporary
+copy, disables the Arc Review demo, and refuses CI execution. It has no
+signing or delivery command. See the [private checklist](RELEASE.md).
 
 ## Multi-session simulation
 
@@ -63,10 +65,8 @@ backup you just exported yourself. A new delivery invalidates any older
 preview, including when the new one fails. Shares during an active workout
 or restore are discarded. Finish that operation and export again.
 
-The receiver needs a separate destination package. This branch retains the
-current application ID and refuses self-shares. For the disposable emulator
-only, substitute the isolated sender's authority in the receiver. Do not
-merge CI fixtures, test IDs or fault injection into an app build.
+The receiver keeps the original APK23 sender authority. It refuses
+self-shares. Never merge test IDs or fault injection into an app build.
 
 ## Local checks
 
@@ -83,16 +83,18 @@ entry. It stops before Gradle. No APK is produced in this mode.
 
 Use a private local Android build host with JDK 17, unzip, SDK platform 36,
 Build Tools 36.0.0, NDK 27.1.12297006, CMake and Gradle 9.3.1 available.
-Set ANDROID_HOME or ANDROID_SDK_ROOT. Supply a verified APK23 as the
-reference file. No phone or signing key argument is needed.
+Set ANDROID_HOME or ANDROID_SDK_ROOT. Use a clean account without
+signing credentials, Gradle init scripts or injected signing properties.
+Dependencies may require network access on the build host. Use a trusted
+checkout and supply the independently reviewed full commit SHA.
 
-    node tools/android/training-apk.mjs --compare /absolute/path/to/verified-APK23.apk
+    node tools/android/training-apk.mjs --unsigned "$reviewed_sha"
 
-The helper runs assembleRelease and checks the APK package
-`app.abyssprotocol.mobile`, version code, manifest, embedded controls, and
-signing certificate using aapt and apksigner. The generated Expo template
-uses development signing. A mismatch blocks a positive comparison. Omitting
-the reference leaves upgrade compatibility unknown. There is no installation,
-upload, key export, release or deployment step. Never clear data, uninstall,
-or change signing material to force an update. Verify a matching candidate
-with an in-place update over APK23 on a synthetic Android profile first.
+The helper removes the locked Expo template's signing configuration
+in a temporary project before Gradle runs. It checks the unsigned release
+output with aapt and apksigner, checks the embedded controls and prints
+its SHA-256. Never install or distribute this intermediate file. A template
+change, unexpected signature or ambiguous tool result requires review.
+Only the [private checklist](RELEASE.md#private-clean-installation) covers
+later owner-controlled signing and verification. Use 64 hexadecimal
+characters without separators for the approved certificate SHA-256.
