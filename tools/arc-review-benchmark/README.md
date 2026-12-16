@@ -1,3 +1,6 @@
+> [A03 protocol and evaluation](A03_PILOT.md) are ready for a separate decision.
+> Offline tests only. No A03 request has been sent.
+
 > Current status (2026-10-09): the single A01 v2 request **already ran** on
 > 2026-10-05, run37290136573/attempt1. Its consent is consumed. Measured1.216070 PLN
 > at FX4; bounded A01 quality gate passed on review. See
