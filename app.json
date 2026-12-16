@@ -32,7 +32,7 @@
       "bundleIdentifier": "app.abyssprotocol.mobile"
     },
     "android": {
-      "package": "app.abyssprotocol.mobile",
+      "package": "app.abyssprotocol.training",
       "versionCode": 24,
       "icon": "./assets/branding/app-icon.png",
       "adaptiveIcon": {
