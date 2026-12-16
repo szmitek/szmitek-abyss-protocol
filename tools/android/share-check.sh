@@ -9,7 +9,7 @@ old=app.abyssprotocol.vaultfixture23
 new=app.abyssprotocol.vaultfixture24
 
 if [[ $1 == build ]]; then
-  for version in 23 24; do
+  for version in 24 23; do
     package="app.abyssprotocol.vaultfixture$version"
     export ANDROID_USER_HOME="$RUNNER_TEMP/android-user-$version"
     mkdir -p "$ANDROID_USER_HOME"
@@ -20,12 +20,12 @@ if [[ $1 == build ]]; then
       source_sha=9e34192a145f57029fa4aa165b13bd82b154ff2e
     else
       echo 'Building isolated integrated training candidate' >&3
-      source_sha=d1775c7b95924ab07a81d313daa33e5c1aef4e21
+      source_sha=9ca6c21b6cdcd30fbf9128c96b65feb7866bae3a
     fi
     git fetch -q --depth=1 https://github.com/szmitek/szmitek-abyss-protocol.git "$source_sha"
     test "$(git rev-parse FETCH_HEAD)" = "$source_sha"
     if [[ $version == 24 ]]; then
-      test "$(git rev-parse "FETCH_HEAD^{tree}")" = "ffd324ad90a62b1608074224d566708f303971c9"
+      test "$(git rev-parse "FETCH_HEAD^{tree}")" = "c562a3d8d42401b58292a6c9d11a8d31fd109435"
     fi
     work=$(mktemp -d "$RUNNER_TEMP/native-$version.XXXXXX")
     git archive "$source_sha" -- App.tsx app.json assets expo-env.d.ts index.ts package.json package-lock.json src tsconfig.json | tar -x -C "$work"
@@ -75,9 +75,10 @@ JS
     for attempt in 1 2 3; do
       if ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 -Dorg.gradle.internal.http.connectionTimeout=60000 -Dorg.gradle.internal.http.socketTimeout=90000 --max-workers=2 --no-daemon --no-scan > "$RUNNER_TEMP/gradle.log" 2>&1; then break; fi
       # Never copy raw build output to the public log.
-      for cause in 'No space left' 'Could not resolve' 'Java heap space' 'daemon disappeared' 'SDK location' 'license agreements' 'Execution failed for task' 'Could not GET' 'Could not HEAD' 'timed out' 'status code 429' 'too many requests' 'could not download' 'failed to read' 'could not parse' 'unknown host' 'connection reset' 'PKIX' 'SSL' 'repository' 'temporarily unavailable' 'could not find' 'unable to tunnel' 'peer not authenticated' 'not found in any' 'status code 403' 'status code 5' 'Could not find' 'Could not determine' 'Plugin' 'Included build' 'does not exist' 'node_modules' 'Maven' 'Kotlin' 'com.facebook.react.settings' 'settings.gradle' 'toolchain' 'fooJay' 'storeFile'; do
+      for cause in 'versionName' 'not defined' 'configuring project' 'Could not get unknown property' 'could not set' 'Could not create' 'could not apply' 'duplicate class' 'unresolved reference' 'ambiguity' 'type mismatch' 'cannot access' 'abyss-vault' 'only safe' 'Could not compile' 'manifest merger failed' 'No space left' 'Could not resolve' 'Java heap space' 'daemon disappeared' 'SDK location' 'license agreements' 'Execution failed for task' 'Could not GET' 'Could not HEAD' 'timed out' 'status code 429' 'too many requests' 'could not download' 'failed to read' 'could not parse' 'unknown host' 'connection reset' 'PKIX' 'SSL' 'repository' 'temporarily unavailable' 'could not find' 'unable to tunnel' 'peer not authenticated' 'not found in any' 'status code 403' 'status code 5' 'Could not find' 'Could not determine' 'Plugin' 'Included build' 'does not exist' 'node_modules' 'Maven' 'Kotlin' 'com.facebook.react.settings' 'settings.gradle' 'toolchain' 'fooJay' 'storeFile'; do
         if grep -qiF "$cause" "$RUNNER_TEMP/gradle.log"; then echo "$cause" >&3; fi
       done
+      grep -Eo 'build.gradle line: [0-9]+|Task :[a-zA-Z0-9:-]+ FAILED' "$RUNNER_TEMP/gradle.log" >&3 || true
       grep -Eo 'VaultInboxModule.kt:[0-9]+(:[0-9]+)?' "$RUNNER_TEMP/gradle.log" >&3 || true
       if [[ $attempt -lt 3 ]] && grep -Eiq 'Could not resolve|timed out|Could not (GET|HEAD)' "$RUNNER_TEMP/gradle.log"; then
         # RN's included Gradle build already targets the installed JDK 17.
