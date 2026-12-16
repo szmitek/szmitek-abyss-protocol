@@ -3,6 +3,7 @@
 // Run in a dedicated Node 24 process. See TRAINING.md. No device or filesystem storage.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const { createHash } = require('node:crypto');
 const Module = require('node:module');
 const { mock } = require('node:test');
 const ts = require('typescript');
@@ -265,7 +266,30 @@ async function series(gear) {
     await tap('ARC REVIEW · OFFLINE');
     assert(!button('RUN DEVELOPMENT MOCK'));
     assert(!button('TEST ANALYSIS · FICTIONAL DATA'));
-    assert(button('INSPECT TEXT AI DATA · OFFLINE'));
+    await tap('INSPECT TEXT AI DATA · OFFLINE');
+    assert(labels().some(l => l.includes('AI analysis remains disabled.')));
+    assert(labels().includes('Submission unavailable'));
+    assert(!button('I AGREE TO THIS TEST · 0 PLN'));
+    const digest = () => labels().find(l => l.startsWith('SHA-256 · '));
+    const narrow = digest();
+    await tap('SHOW COMPLETE JSON');
+    const json = labels().find(l => l.startsWith('{"contractVersion":"text-arc-payload.'));
+    assert(json && JSON.parse(json).input.body.records.length === 0);
+    assert.equal(narrow, 'SHA-256 · ' + createHash('sha256').update(json).digest('hex'));
+    await tap('INCLUDE BODY MEASUREMENTS');
+    assert.notEqual(digest(), narrow);
+    assert(button('SHOW COMPLETE JSON'));
+    await tap('EXCLUDE BODY MEASUREMENTS');
+    assert.equal(digest(), narrow);
+    await tap('INCLUDE BODY MEASUREMENTS');
+    await tap('BACK TO ARC REVIEW');
+    await tap('INSPECT TEXT AI DATA · OFFLINE');
+    assert.equal(digest(), narrow);
+    assert(button('INCLUDE BODY MEASUREMENTS'));
+    await tap('BACK TO ARC REVIEW');
+    await tap('BACK TO PROGRESS');
+    await tap('WEEKLY SUMMARY · OFFLINE');
+    assert(labels().some(l => l.includes('No background AI or paid analysis runs here.')));
     await tap('BACK TO PROGRESS');
     assert.deepEqual(snapshot().history, history);
     await tap('QUESTS');
@@ -318,13 +342,23 @@ async function run() {
   await series('none');
 
   // A build explicitly opting into development mode should still expose
-  // both actions. Inspect their presence only. Never submit a request.
+  // both actions. Inspect and withdraw fictional consent without submitting.
   process.env.EXPO_PUBLIC_ARC_REVIEW_DEMO = '1';
   await restart();
   await tap('PROGRESS');
   await tap('ARC REVIEW · OFFLINE');
   assert(button('TEST ANALYSIS · FICTIONAL DATA'));
   assert(button('RUN DEVELOPMENT MOCK'));
+  const before = raw;
+  await tap('TEST ANALYSIS · FICTIONAL DATA');
+  assert(!button('RUN TEST ONCE · 0 PLN'));
+  await tap('I AGREE TO THIS TEST · 0 PLN');
+  assert(button('RUN TEST ONCE · 0 PLN'));
+  await tap('WITHDRAW CONSENT');
+  assert(!button('RUN TEST ONCE · 0 PLN'));
+  await tap('EXIT TEST');
+  assert.equal(raw, before);
+  console.log('PASS scope reset, offline digest, weekly summary and consent withdrawal');
   delete process.env.EXPO_PUBLIC_ARC_REVIEW_DEMO;
   console.log('PASS demo actions require explicit opt-in');
 }

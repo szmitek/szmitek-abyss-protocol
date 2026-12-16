@@ -117,11 +117,12 @@ test('strict text schema accepts genuine metric statistics, movement checks and 
     actualVolume: 8, externalLoadVolume: 64, prescribedVolume: 8,
     missingActualSets: 0, context: 'training',
   }];
-  const preview = prepareTextArcPreview(input);
+  assert.equal(prepareTextArcPreview(input).input.body.records.length, 0);
+  const preview = prepareTextArcPreview(input, 'include');
   assert.equal(preview.input.body.records.length, 1);
   assert.equal(preview.input.exerciseExposures.length, 1);
   assert.equal(preview.input.tests.records.length, 1);
-  assert.equal(preview.canonicalJson, prepareTextArcPayload(input).canonicalJson);
+  assert.equal(preview.canonicalJson, prepareTextArcPayload(input, 'include').canonicalJson);
 });
 
 test('unrecognized nested fields fail closed before canonical payload display', () => {
