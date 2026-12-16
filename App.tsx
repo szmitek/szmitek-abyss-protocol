@@ -1,4 +1,5 @@
 import { LoadoutScreen } from './src/ui/screens/LoadoutScreen.tsx';
+import { useVaultShare } from './src/ui/useVaultShare.tsx';
 import { useState } from 'react';
 import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -45,7 +46,7 @@ export default function App() {
 }
 
 function SystemRoot() {
-  const { snapshot, hydrated, loadError, reloadStorage, restoreBackup, restoreLocalRecovery, workoutResumeRequired, resumeWorkout, interruptWorkout, completeOnboarding, updateProfile, saveLoadouts, updateSystemScan, updateCorrectiveProfile, completeMovementAssessment, acknowledgeArcReview, savePostureScan, deletePostureScan, submitDailyReadiness, restoreExercises, saveReturnPlan, beginDailyQuest, beginRankTrial, replaceCurrentExercise, completeCurrentSet, abandonWorkout, finishWorkout, dismissCompletion } = useAppStore();
+  const { snapshot, hydrated, restoring, loadError, reloadStorage, restoreBackup, restoreLocalRecovery, workoutResumeRequired, resumeWorkout, interruptWorkout, completeOnboarding, updateProfile, saveLoadouts, updateSystemScan, updateCorrectiveProfile, completeMovementAssessment, acknowledgeArcReview, savePostureScan, deletePostureScan, submitDailyReadiness, restoreExercises, saveReturnPlan, beginDailyQuest, beginRankTrial, replaceCurrentExercise, completeCurrentSet, abandonWorkout, finishWorkout, dismissCompletion } = useAppStore();
   const [tab, setTab] = useState<AppTab>('system');
   const [dailyBriefingOpen, setDailyBriefingOpen] = useState(false);
   const [profileEditing, setProfileEditing] = useState(false);
@@ -58,12 +59,14 @@ function SystemRoot() {
   const [loadoutOpen, setLoadoutOpen] = useState(false);
   const [vaultOpen, setVaultOpen] = useState(false);
 
+  const share = useVaultShare(hydrated, restoring || Boolean(snapshot.activeWorkout), setVaultOpen);
+
   if (!hydrated) {
     return <View style={styles.loading}><Image source={PLAYER_ICON} style={styles.loadingIcon} accessible={false} /><Text style={styles.loadingTitle}>WELCOME, PLAYER</Text><ActivityIndicator color={colors.primary} size="large" /><Text style={styles.loadingText}>RESTORING YOUR SYSTEM</Text></View>;
   }
 
   if (loadError || vaultOpen) {
-    return <SystemBackground><DataVaultScreen snapshot={snapshot} loadError={loadError} onRetryLoad={async () => { setVaultOpen(true); await reloadStorage(); }} onBack={() => { setVaultOpen(false); setTab('system'); }} onRestore={async (backup) => { setVaultOpen(true); await restoreBackup(backup); }} onRestoreLocal={async () => { setVaultOpen(true); await restoreLocalRecovery(); }} /></SystemBackground>;
+    return <SystemBackground><DataVaultScreen key={share.sequence} incoming={share.preview} snapshot={snapshot} loadError={loadError} onRetryLoad={async () => { setVaultOpen(true); await reloadStorage(); }} onBack={() => { setVaultOpen(false); setTab('system'); }} onRestore={async (backup) => { setVaultOpen(true); await restoreBackup(backup); }} onRestoreLocal={async () => { setVaultOpen(true); await restoreLocalRecovery(); }} /></SystemBackground>;
   }
 
   if (!snapshot.onboardingComplete || !snapshot.profile) {

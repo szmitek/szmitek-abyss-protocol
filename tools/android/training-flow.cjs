@@ -88,7 +88,7 @@ Module._load = function (name, ...args) {
     __esModule: true, default: 'Svg', Ellipse: 'Ellipse', Path: 'Path', Line: 'Line', Circle: 'Circle',
   };
   if (name.startsWith('./src/ui/') && name.endsWith('.tsx') &&
-    !/DashboardScreen|ProgressScreen|BottomNav|QuestBriefing|StorageNotice|QuestsScreen|WorkoutScreen|WorkoutResumeScreen|ReadinessScreen|CompletionReportScreen|OnboardingScreen|GlowButton/.test(name)) {
+    !/useVaultShare|DashboardScreen|ProgressScreen|BottomNav|QuestBriefing|StorageNotice|QuestsScreen|WorkoutScreen|WorkoutResumeScreen|ReadinessScreen|CompletionReportScreen|OnboardingScreen|GlowButton/.test(name)) {
     const key = name.split('/').pop().split('.')[0];
     return { [key]: key === 'SystemBackground' ? React.Fragment : () => null };
   }

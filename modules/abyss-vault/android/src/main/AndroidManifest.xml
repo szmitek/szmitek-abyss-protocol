@@ -1,0 +1,14 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <activity android:name="app.abyssprotocol.vault.VaultReceiveActivity"
+        android:label="Abyss · Review backup" android:exported="true"
+        android:taskAffinity="" android:excludeFromRecents="true" android:noHistory="true"
+        android:theme="@android:style/Theme.Material.NoActionBar">
+      <intent-filter android:label="Abyss · Review backup">
+        <action android:name="android.intent.action.SEND" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <data android:mimeType="application/json" />
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>

@@ -39,7 +39,22 @@ class Directory extends File {
   list() { return []; }
 }
 const idle = () => ({ remove() { } });
-const native = { AccessibilityInfo: { isReduceMotionEnabled: async () => true, addEventListener: idle }, AppState: { currentState: 'active', addEventListener: idle }, BackHandler: { addEventListener: idle },
+let incoming = null;
+const listeners = new Set();
+const appState = {
+  currentState: 'active',
+  addEventListener(event, listener) {
+    if (event !== 'change') return idle();
+    listeners.add(listener);
+    return { remove: () => listeners.delete(listener) };
+  },
+};
+async function share(text) {
+  incoming = text;
+  await act(async () => { for (const listener of listeners) listener('active'); });
+  assert.equal(incoming, null);
+}
+const native = { Platform: { OS: 'android' }, AccessibilityInfo: { isReduceMotionEnabled: async () => true, addEventListener: idle }, AppState: appState, BackHandler: { addEventListener: idle },
   ActivityIndicator: 'ActivityIndicator', StyleSheet: { create: v => v }, Image: 'Image', View: 'View', Pressable: 'Pressable', Text: 'Text', TextInput: 'TextInput', ScrollView: 'ScrollView', Switch: 'Switch',
   Modal: ({ visible, children }) => visible ? children : null, useWindowDimensions: () => ({ width: 360, fontScale: 1 }),
   Animated: { Value: class {}, parallel: () => ({ start() { } }), timing() { }, spring() { }, View: 'View', Text: 'Text' } };
@@ -49,6 +64,12 @@ Module._load = function (name, ...args) {
   if (name === 'react/jsx-runtime') return jsx;
   if (name === 'react-native')
     return native;
+  if (name === 'expo') return {
+    requireOptionalNativeModule(moduleName) {
+      assert.equal(moduleName, 'AbyssVaultInbox');
+      return { take() { const text = incoming; incoming = null; return text; } };
+    },
+  };
   if (name === 'expo-status-bar')
     return { StatusBar: () => null };
   if (name === 'expo-haptics')
@@ -78,7 +99,7 @@ Module._load = function (name, ...args) {
   };
   if (/\.(png|jpg)$/.test(name))
     return 1;
-  if (name.startsWith('./src/ui/') && name.endsWith('.tsx') && !/DashboardScreen|StatusScreen|DataVaultScreen|BottomNav|StorageNotice|OnboardingScreen|GlowButton|ProgressScreen/.test(name)) {
+  if (name.startsWith('./src/ui/') && name.endsWith('.tsx') && !/useVaultShare|DashboardScreen|StatusScreen|DataVaultScreen|BottomNav|StorageNotice|OnboardingScreen|GlowButton|ProgressScreen/.test(name)) {
     const key = name.split('/').pop().split('.')[0];
     return { [key]: key === 'SystemBackground' ? React.Fragment : () => null };
   }
@@ -137,9 +158,28 @@ function same(store) {
   assert.equal(old.get(STORAGE_KEY), preserved);
   assert.equal(JSON.parse(backup).payload.photos.length, 0);
   console.log('PASS APK23 Status → Data Vault → export with zero photos, intact original');
+  incoming = backup;
   await mount('candidate');
-  await tap('RESTORE PLAYER BACKUP');
+  assert.equal(incoming, null);
+  assert(button('REPLACE PLAYER DATA'));
+  assert(labels().some(t => t.includes('17 workout records')));
   const before = candidate.get(STORAGE_KEY);
+  assert(!before || !JSON.parse(before).profile);
+  await share(backup.replace('"xp":850', '"xp":999'));
+  assert(!button('REPLACE PLAYER DATA'));
+  assert(labels().some(t => t.includes('Shared backup rejected')));
+  await share(backup);
+  await share('');
+  assert(!button('REPLACE PLAYER DATA'));
+  await share(backup);
+  await tap('CANCEL RESTORE');
+  await share(null);
+  assert(!button('REPLACE PLAYER DATA'));
+  assert.equal(candidate.get(STORAGE_KEY), before);
+  await tap('RETURN TO SYSTEM');
+  await tap('RESTORE PLAYER BACKUP');
+  assert(!button('REPLACE PLAYER DATA'));
+  console.log('PASS direct cold and warm previews, stale selection rejected, cancellation, no replay');
   await tap('SELECT BACKUP FILE');
   assert(!button('REPLACE PLAYER DATA'));
   selected = backup.replace('"xp":850', '"xp":999');
@@ -170,7 +210,8 @@ function same(store) {
   await tap('CANCEL RESTORE');
   assert.equal(candidate.get(STORAGE_KEY), before);
   console.log('PASS picker cancel, damaged backup rejection, preview cancel leave destination unchanged');
-  await tap('SELECT BACKUP FILE');
+  await share(backup);
+  assert.equal(candidate.get(STORAGE_KEY), before);
   await tap('REPLACE PLAYER DATA');
   assert(labels().some(t => t.includes('Player restored')), labels().slice(-4).join(' '));
   same(candidate);
