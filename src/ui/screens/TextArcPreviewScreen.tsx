@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { WeeklyReviewInput } from '../../domain/aiContracts.ts';
+import { textDigest } from '../../domain/textDelivery.ts';
 import { prepareTextArcPreview, type TextArcPreview } from '../../domain/textArcPreview.ts';
 import { GlowButton } from '../components/GlowButton.tsx';
 import { Screen } from '../components/Screen.tsx';
@@ -8,10 +9,16 @@ import { SystemPanel } from '../components/SystemPanel.tsx';
 import { colors, spacing } from '../theme.ts';
 
 export function TextArcPreviewScreen({ input, onBack }: { input: WeeklyReviewInput; onBack: () => void }) {
+  // A new snapshot or reopening the screen always returns to the narrower scope.
+  const [included, setIncluded] = useState<WeeklyReviewInput | null>(null);
+  const includeBody = included === input;
   const result = useMemo(() => {
-    try { return { preview: prepareTextArcPreview(input), error: null }; }
+    try {
+      const preview = prepareTextArcPreview(input, includeBody ? 'include' : 'exclude');
+      return { preview, digest: textDigest(preview.canonicalJson), error: null };
+    }
     catch { return { preview: null, error: 'Cannot prepare a safe text-only snapshot for this arc.' }; }
-  }, [input]);
+  }, [input, includeBody]);
   const preview = result.preview;
   const data = preview?.input;
 
@@ -21,8 +28,17 @@ export function TextArcPreviewScreen({ input, onBack }: { input: WeeklyReviewInp
       <Text style={styles.copy}>This screen does not ask for consent, reserve money, call an AI provider or modify your training plan. All data remains on your device.</Text>
       <Text style={styles.warning}>AI analysis remains disabled. Provider, maximum price and retention policy have not been configured.</Text>
     </SystemPanel>
+    <SystemPanel eyebrow="LOCAL PREVIEW OPTIONS" title={includeBody ? 'Body measurements included' : 'Body measurements withheld'}>
+      <Text style={styles.copy}>This choice only changes this preview. It never grants consent. Removing measurements also removes derived trends and coverage.</Text>
+      <GlowButton label={includeBody ? 'EXCLUDE BODY MEASUREMENTS' : 'INCLUDE BODY MEASUREMENTS'} variant="secondary"
+        onPress={() => setIncluded(includeBody ? null : input)} />
+    </SystemPanel>
     {result.error || !data || !preview ? <Text accessibilityRole="alert" style={styles.warning}>{result.error ?? 'Review unavailable.'} Return to your local Arc Review; training is unaffected.</Text> : <>
-      <TextArcSnapshot preview={preview} />
+      <TextArcSnapshot key={result.digest} preview={preview} />
+      <SystemPanel eyebrow="CONSENT PREVIEW · UNAVAILABLE" title="One text review of this cycle">
+        <Text style={styles.copy}>Preview cost 0 PLN. No provider, model, retention terms or verified price. No spending is authorized. A future confirmation must cover this exact data, purpose and maximum charge for one request.</Text>
+        <Text selectable style={styles.copy}>SHA-256 · {result.digest}</Text>
+      </SystemPanel>
       <SystemPanel eyebrow="FUTURE ACTIVATION GATE" title="Submission unavailable" accent="purple">
         <Text style={styles.warning}>A real provider, final privacy/retention terms, a verified price quote and explicit consent will all be required before any text is sent. This preview cannot authorize a future paid request.</Text>
       </SystemPanel>
@@ -47,11 +63,13 @@ export function TextArcSnapshot({ preview, demo = false }: { preview: TextArcPre
       <Info label="CALCULATED FACTS" value={String(data.facts.length)} />
       <Info label="WELLBEING ENTRIES" value={String(data.wellbeing.length)} />
       <Info label="MOVEMENT TESTS" value={String(data.tests.records.length)} />
+      <Info label="DAYS WITHOUT WELLBEING LOGS" value={String(data.dataCoverage.missingWellbeingDays)} />
+      <Info label="SETS WITHOUT ACTUAL RESULTS" value={String(data.dataCoverage.missingActualSets)} />
       <Info label="BODY MEASUREMENTS" value={String(data.body.records.length)} />
-      <Text style={styles.copy}>{demo ? 'All records are fictional. No profile, personal notes or photos from your device are used.' : 'Actual recorded sets, effort, goals, current equipment, movement results and any recorded wellbeing values can be included. Expand the full JSON below to inspect their exact contents, including personal notes.'}</Text>
+      <Text style={styles.copy}>{demo ? 'All records are fictional. No profile, personal notes or photos from your device are used.' : 'Actual recorded sets, effort, goals, current equipment, movement results and any recorded wellbeing values can be included. Dates, time zone and record IDs can still identify you. Inspect the JSON before sharing any information.'}</Text>
     </SystemPanel>
     <SystemPanel eyebrow="PRIVACY SCOPE" title="Excluded from this draft">
-      <Text style={styles.copy}>No image pixels, local photo paths or photo identifiers. The photo manifest is empty. No previous AI conclusions, device credentials or API keys are included.</Text>
+      <Text style={styles.copy}>No machine labels, setup IDs, load-decision history, image pixels, local photo paths or photo identifiers. The photo manifest is empty. No previous AI conclusions, device credentials or API keys are included.</Text>
       <Text style={styles.copy}>This is a text-only preview. Your local posture archive is not accessed.</Text>
     </SystemPanel>
     <SystemPanel eyebrow="EXACT CANDIDATE REQUEST" title="Inspect complete JSON">

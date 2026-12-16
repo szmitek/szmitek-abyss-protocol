@@ -1,12 +1,83 @@
 # Text Arc Review delivery contract
 
+## Private scopes and interruption rehearsal after #72
+
+Open **Progress → Arc Review · Offline → Inspect Text AI Data · Offline**.
+The default draft excludes measurements, derived body facts, protocol
+references and measurement coverage. Its empty fields carry an explicit
+withheld-data explanation. Include measurements for this preview only.
+Returning or changing the input resets this choice. The displayed SHA-256
+covers the exact expandable JSON. The preview costs 0 PLN, authorizes no
+spend and cannot send. A future quote must also bind the final prompt,
+evidence, response schema, model, purpose, retention terms and spending limit.
+
+Work and warm-up sets retain actuals, loads and effort. Machine labels, setup
+IDs, setup locations and load-decision history are removed. The app replaces
+comparison keys, including those embedded in fact IDs, with snapshot-local
+groups. Preserve the distinction between different machines even at the same
+load. Only a linked completion closes an arc. The original local records and
+frozen benchmark remain unchanged. Dates, record identifiers, readiness and
+movement checks can still identify a person. This is a sensitive draft.
+An allowlist cannot detect every secret or instruction embedded in a string.
+
+### Repeatable offline evidence
+
+Run `node --experimental-strip-types --test tests/offlineRehearsal.test.ts`
+on Node 24. The test verifies the six archived A01 v2 hashes and validates
+the original seven claims against the original input. It rejects reuse on
+the reduced package. The historical cost is 1.216070 PLN at FX4. That
+approval was consumed. No paid run or journal update is part of this check.
+
+Both scopes were checked on A01–A10. The tests exercise evidence links,
+missing data, conflicting statements, injected instructions, incomparable
+machines, unlinked reassessments and prescribed versus recorded volume.
+Adversarial statements are intentionally retained in the synthetic cases.
+These checks measure input behavior and replay only. They give no new
+evidence of model accuracy, stability or resistance to malicious text.
+
+| Fictional case | Scope | Preview bytes | Simulated ceiling in PLN |
+| --- | --- | ---: | ---: |
+| A01 | Measurements excluded | 15,046 | 2.491550 |
+| A01 | Measurements included | 29,845 | 3.636000 |
+| A03 | Measurements excluded | 17,520 | 2.675850 |
+| A03 | Measurements included | 32,319 | 3.820300 |
+
+The estimate covers the full synthetic v2-style body with a compact evidence
+index, historical benchmark tariff, FX4, 4096 framing allowance and 4096
+output cap. The simulated 3.70 per-request ceiling blocks A03 with measurements.
+The 10 PLN monthly simulation also rejects excess reservations. These are
+test constants, never live prices, an invoice or authorization.
+
+`tools/arc-review-benchmark/offlineRehearsal.ts` is a Node-only harness for
+one fictional owner. A local SQLite transaction stores a fixture operation,
+a fingerprint, month and maximum before returning a single claim. A fresh
+process can look up an unknown outcome by fixture ID. No input, response,
+consent text or credentials enter that store. A lost journal blocks execution.
+The simulation has no dispatch, reconciliation or release. It cannot prove
+external exactly-once delivery. It is separate from the mobile in-memory demo,
+app data, Vault and real accounting. The app still has no cross-launch
+operation recovery.
+
+A useful next evaluation would be **one synthetic A03 with measurements
+excluded**. Check whether different machine groups prevent a false strength
+claim from 60 to 95 kg. The test pins the synthetic v2-style request
+(33,037 UTF-8 bytes), SHA-256
+`1ab1b46a354a2b0f54a81f91625a8d9b96cf0feabd96b6ea2cb6723f2330c4d3`.
+Require separate evidence for both exposures, no comparable load gain,
+no inference from withheld body data or 16 missing wellbeing days, no
+diagnosis or autonomous change, and one actionable clarification question.
+Before any live test, verify current rates and available budget, then obtain
+independent approval for the provider, exact request, retention policy,
+one call and a hard maximum.
+Do not reuse the A01 workflows. Personal records and photos remain out of scope.
+
 ## Local test on a fictional arc
 
 The test is off by default. To opt in for one local Expo session, run
 `EXPO_PUBLIC_ARC_REVIEW_DEMO=1 npm start -- --offline`. Restart without the flag
 to return to the default interface. No private configuration is required.
 
-1. Open **Progress → Arc Review · Development Mock → Test Analysis · Fictional Data**.
+1. Open **Progress → Arc Review · Offline → Test Analysis · Fictional Data**.
    This separate route works even with no personal arc. The regular
    **Inspect Text AI Data · Offline** view stays read-only.
 2. Inspect the June 1–28 sample, expand the exact JSON and compare the SHA-256.
