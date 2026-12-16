@@ -1,0 +1,26 @@
+name: Android unsigned ARM64 rehearsal
+on:
+  push:
+    branches: ['test/android-unsigned-72']
+    paths: ['tools/android/unsigned-check.sh']
+permissions:
+  contents: read
+jobs:
+  android:
+    if: github.repository == 'szmitek/szmitek-abyss-protocol' && github.event.repository.private == false && github.ref == 'refs/heads/test/android-unsigned-72'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_NO_DOTENV: '1'
+      EXPO_PUBLIC_ARC_REVIEW_DEMO: '0'
+    steps:
+      - name: Read exact public revision without credentials
+        run: |
+          set -eu
+          git init -q
+          git fetch -q --depth=1 https://github.com/szmitek/szmitek-abyss-protocol.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Check unsigned ARM64 assembly without any signing or upload
+        run: bash tools/android/unsigned-check.sh build 3>&1 > "$RUNNER_TEMP/native-build.log" 2>&1
