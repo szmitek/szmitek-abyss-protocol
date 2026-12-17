@@ -1,0 +1,446 @@
+diff --git a/app.json b/app.json
+index da3fba32cd92fabfe54e0f7fcb8c751919e17f8d..0598e3bc72de0dfa4e0a942680ed8258cb3e49b4 100644
+--- a/app.json
++++ b/app.json
+@@ -5 +5 @@
+-    "version": "0.1.1",
++    "version": "0.1.2",
+@@ -36 +36 @@
+-      "versionCode": 24,
++      "versionCode": 25,
+diff --git a/package-lock.json b/package-lock.json
+index 53e7dff8a2e9400e61960300e57cfb90d82067f6..21e91333b6a0a33f0b3e83a8966d4cc66c2da808 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -3 +3 @@
+-  "version": "0.1.1",
++  "version": "0.1.2",
+@@ -9 +9 @@
+-      "version": "0.1.1",
++      "version": "0.1.2",
+diff --git a/package.json b/package.json
+index 713cbf9dc433ce7dc45cfee69a2d128c23e8d0cc..04c1edef8537f72cbc922e062ccea6cafcf51804 100644
+--- a/package.json
++++ b/package.json
+@@ -3 +3 @@
+-  "version": "0.1.1",
++  "version": "0.1.2",
+diff --git a/src/domain/machineWork.ts b/src/domain/machineWork.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..86e7c11c25edd83038e53546ec66196cc5839d65
+--- /dev/null
++++ b/src/domain/machineWork.ts
+@@ -0,0 +1,63 @@
++import type { WeeklyReviewInput } from './aiContracts.ts';
++import type { PerceivedDifficulty } from './types.ts';
++
++type Observation = { ref: string; exercise: string; reps: number; targetReps: number; effort: (PerceivedDifficulty | null)[] };
++const metrics = ['actual-change', 'load-change', 'load-volume-change'] as const;
++type Comparison = { from: string; to: string; metric: typeof metrics[number]; value: number; unit: string; text: string };
++
++const explanations = {
++  different_setups: 'Different recorded machine setups. Their marked loads cannot be compared across setups.',
++  missing_or_mixed: 'Incomplete work sets or no single recorded setup. This entry is excluded from comparisons.',
++  same_setup: 'Change in recorded work on one setup across distinct dates. This does not establish a change in strength.',
++} as const;
++
++// Consume the local arc builder's validated records before text minimization.
++// Only the new allowlisted JSON is shown as potential model input.
++export function machineWork(arc: WeeklyReviewInput) {
++  const machines = arc.exerciseExposures.filter(e => e.loading === 'stack' && e.unit === 'reps' && e.context === 'training');
++  const setups = new Map<string, Set<string>>();
++  const excluded = new Set<string>();
++  const index = new Map<string, { ref: string; key: string; day: string }>();
++  const observations: Observation[] = [];
++  const records = new Map<string, { dateKey: string; exerciseId: string }>();
++  const localSources = new Map<string, string>();
++  for (const e of machines) {
++    if (!e.comparisonKey || e.actualVolume === null) {
++      excluded.add(e.exerciseId);
++      continue;
++    }
++    const keys = setups.get(e.exerciseId) ?? new Set<string>();
++    keys.add(e.comparisonKey);
++    setups.set(e.exerciseId, keys);
++    if (index.has(e.id)) throw Error('Ambiguous exercise evidence.');
++    const ref = 'm' + (observations.length + 1);
++    records.set(ref, { dateKey: e.dateKey, exerciseId: e.exerciseId });
++    localSources.set(ref, e.id);
++    index.set(e.id, { ref, key: e.comparisonKey, day: e.dateKey });
++    // Reconstruct, never spread a source record or a rendered evidence string.
++    observations.push({ ref, exercise: e.exerciseId, reps: e.actualVolume,
++      targetReps: e.prescribedVolume, effort: e.recordedSets.map(set => set!.effort) });
++  }
++
++  const reasons = [
++    ...[...excluded].map(exercise => ({ exercise, code: 'missing_or_mixed', text: explanations.missing_or_mixed })),
++    ...[...setups].filter(([, keys]) => keys.size > 1)
++      .map(([exercise]) => ({ exercise, code: 'different_setups', text: explanations.different_setups })),
++  ];
++  // Keep the app's existing first-to-last facts within each setup, even when a
++  // different setup occurs between them. Neither deltas nor tonnage go on wire.
++  const comparisons: Comparison[] = [];
++  for (const fact of arc.facts) {
++    if (fact.value === null || fact.sourceIds.length !== 2) continue;
++    const a = index.get(fact.sourceIds[0]!);
++    const b = index.get(fact.sourceIds[1]!);
++    if (!a || !b || a.key !== b.key || a.day >= b.day) continue;
++    const metric = metrics.find(name => fact.id === 'exercise:' + a.key + ':' + name);
++    if (metric) comparisons.push({ from: a.ref, to: b.ref, metric,
++      value: fact.value, unit: fact.unit, text: explanations.same_setup });
++  }
++
++  const modelJson = observations.length
++    ? JSON.stringify({ contract: 'machine-execution.v1', observations }) : null;
++  return { reasons, comparisons, observations, localSources, records, modelJson };
++}
+diff --git a/src/domain/questRecap.ts b/src/domain/questRecap.ts
+index 786caa0ef612756c2d8120d9872fbb9aecf3c2d2..f3120c4850b0997a21ab36c8d66199aebfee8e38 100644
+--- a/src/domain/questRecap.ts
++++ b/src/domain/questRecap.ts
+@@ -2,2 +2,2 @@ import { getArcDirective, trainingHistoryBefore } from './arcDirective.ts';
+-import { hasMovementPain } from './calibration.ts';
+-import { hasSafetyHold } from './health.ts';
++import { hasMovementPain, isCalibrationCompatible } from './calibration.ts';
++import { hasSafetyHold, isHealthCompatible } from './health.ts';
+@@ -4,0 +5 @@ import { dayDifference } from './date.ts';
++import { sameMachine, setupsForExercise } from './loadouts.ts';
+@@ -7 +8,3 @@ import { isValidSetPerformance } from './setPerformance.ts';
+-import type { UserProfile, WorkoutHistoryEntry, WorkoutPlan } from './types.ts';
++import type { Exercise, MachineSetup, SetPerformance, UserProfile, WorkoutHistoryEntry, WorkoutPlan } from './types.ts';
++
++type MachineRecord = { setup: MachineSetup; record: string | null };
+@@ -12,0 +16,26 @@ export interface QuestRecap {
++  machines: ReadonlyMap<string, readonly MachineRecord[]>;
++  showHistory: boolean;
++}
++
++function lastWork(sessions: WorkoutHistoryEntry[], exercise: Exercise, setup?: MachineSetup): string | null {
++  for (const entry of sessions) {
++    const results = entry.results.filter(item => item.exerciseId === exercise.id);
++    if (!results.length) continue;
++    if (results.length !== 1) return null;
++    const result = results[0]!;
++    const sets = result.recordedSets;
++    // A different or unidentified machine is a separate history. Never combine subsets of a session.
++    if (setup) {
++      if (entry.location && entry.location !== setup.location) continue;
++      const recorded = sets?.filter(set => set !== null);
++      if (!recorded?.length || !recorded.every(set => sameMachine(set, setup))) continue;
++    }
++    // Never infer actual work from targets or silently skip a partial record on this setup.
++    if (!sets?.length || sets.length !== result.completedSets ||
++        !sets.every((set): set is SetPerformance => set !== null && isValidSetPerformance(set, exercise))) return null;
++    const unit = exercise.repType === 'seconds' ? 'sec' : 'reps';
++    if (!exercise.loading) return entry.dateKey + ' · ' + sets.map(set => set.actual).join(', ') + ' ' + unit;
++    const convention = exercise.loading === 'stack' ? 'marked' : exercise.loading === 'per-hand' ? 'each' : 'total';
++    return entry.dateKey + ' · ' + sets.map(set => set.actual + ' reps at ' + set.loadKg + ' kg ' + convention).join(', ');
++  }
++  return null;
+@@ -22,0 +52 @@ export function buildQuestRecap(plan: WorkoutPlan, profile: UserProfile, history
++  const machines = new Map<string, MachineRecord[]>();
+@@ -24 +54 @@ export function buildQuestRecap(plan: WorkoutPlan, profile: UserProfile, history
+-    return { summary: 'Return plan active', cue: 'Follow today’s return targets. Leave earlier numbers aside.', previous };
++    return { summary: 'Return plan active', cue: 'Follow today’s return targets. Leave earlier numbers aside.', previous, machines, showHistory: false };
+@@ -26,3 +56,3 @@ export function buildQuestRecap(plan: WorkoutPlan, profile: UserProfile, history
+-  const recent = trainingHistoryBefore(history, plan.dateKey, directive.historyStart)
+-    .filter(entry => dayDifference(entry.dateKey, plan.dateKey) <= 28 && hasNormalWork(entry))
+-    .slice(0, 3);
++  const sessions = trainingHistoryBefore(history, plan.dateKey, directive.historyStart)
++    .filter(entry => dayDifference(entry.dateKey, plan.dateKey) <= 28 && hasNormalWork(entry));
++  const recent = sessions.slice(0, 3);
+@@ -37 +67 @@ export function buildQuestRecap(plan: WorkoutPlan, profile: UserProfile, history
+-    return { summary, cue: 'Use today’s lighter targets. Skip any extra sets.', previous };
++    return { summary, cue: 'Use today’s lighter targets. Skip any extra sets.', previous, machines, showHistory: false };
+@@ -41,11 +71,11 @@ export function buildQuestRecap(plan: WorkoutPlan, profile: UserProfile, history
+-    // External load and machine context belong in the existing set form.
+-    if (exercise.loading || exercise.exerciseType === 'warmup') continue;
+-    const entry = recent.find(workout => workout.results.some(result => result.exerciseId === exercise.id));
+-    const result = entry?.results.find(item => item.exerciseId === exercise.id);
+-    if (!entry || !result || result.completedSets <= 0) continue;
+-    const sets = result.recordedSets;
+-    // Legacy volume may be calculated from a prescription. Never present it as measured.
+-    const values = sets?.flatMap(set => set && isValidSetPerformance(set, exercise) ? [set.actual] : []);
+-    if (!values || values.length !== result.completedSets || sets?.length !== result.completedSets) continue;
+-    const unit = exercise.repType === 'seconds' ? 'sec' : 'reps';
+-    previous.set(exercise.id, `${entry.dateKey} · ${values.join(', ')} ${unit}`);
++    if (exercise.exerciseType === 'warmup') continue;
++    if (exercise.loading && (plan.readinessBand !== 'normal' || profile.excludedExercises.includes(exercise.id)
++      || !exercise.requiredEquipment.every(item => profile.availableEquipment.includes(item))
++      || !isHealthCompatible(exercise, profile) || !isCalibrationCompatible(exercise, profile))) continue;
++    if (exercise.loading === 'stack') {
++      const setups = setupsForExercise(profile, exercise.id).filter(setup => setup.location === plan.location);
++      machines.set(exercise.id, setups.map(setup => ({ setup, record: lastWork(sessions, exercise, setup) })));
++    } else {
++      const record = lastWork(sessions, exercise);
++      if (record) previous.set(exercise.id, record);
++    }
+@@ -58 +88 @@ export function buildQuestRecap(plan: WorkoutPlan, profile: UserProfile, history
+-  return { summary, cue, previous };
++  return { summary, cue, previous, machines, showHistory: true };
+diff --git a/src/domain/textArcPreview.ts b/src/domain/textArcPreview.ts
+index e34e37bded850719e56931b7cd3552d64f0d912c..6662044e414a3027bd7c9cf025e5a44bf0399257 100644
+--- a/src/domain/textArcPreview.ts
++++ b/src/domain/textArcPreview.ts
+@@ -3,0 +4,2 @@ import type { WeeklyReviewInput } from './aiContracts.ts';
++import { bodyMeasurementStats } from './bodyMeasurements.ts';
++import type { SetPerformance } from './types.ts';
+@@ -65 +67,45 @@ function utf8Bytes(value: string): number {
+-export function prepareTextArcPreview(input: WeeklyReviewInput): TextArcPreview {
++// Preserve the frozen benchmark fixtures. Clarify the old explanation only
++// at the text boundary, without moving workouts or inventing a completion.
++const oldBoundaryText = 'Reassessment-day training belongs to the next arc; boundary movement checks are supplied separately. Historical verdicts may use different boundaries.';
++const boundaryText = 'Only this arc\'s explicitly linked checkpoints.completion defines its completion boundary. Training on that linked completion date is excluded from this arc; the supplied period already applies that boundary. A test labelled reassessment that is not linked as checkpoints.completion does not itself close this arc or reassign any training. A null completion means no linked completion checkpoint, not a conflict with interim tests. Historical verdicts may use different boundaries.';
++
++export type MeasurementScope = 'include' | 'exclude';
++
++function minimize(input: WeeklyReviewInput, measurements: MeasurementScope) {
++  // Comparison keys contain the machine's free-form label, ID and location.
++  // They recur inside fact IDs. Preserve equality within this snapshot only.
++  const groups = new Map<string, string>();
++  function group(key: string) {
++    if (!groups.has(key)) groups.set(key, 'group-' + (groups.size + 1));
++    return groups.get(key)!;
++  }
++  const work = ({ actual, effort, loadKg }: SetPerformance) => ({ actual, effort, loadKg });
++  const exerciseExposures = input.exerciseExposures.map(row => ({
++    ...row, comparisonKey: row.comparisonKey === null ? null : group(row.comparisonKey),
++    recordedSets: row.recordedSets.map(set => set && work(set)), warmupSets: row.warmupSets.map(work),
++  }));
++  const excluded = measurements === 'exclude';
++  const facts = input.facts.filter(f => !excluded || !/^(arc:)?body:/.test(f.id)).map(f => {
++    if (!f.id.startsWith('exercise:')) return f;
++    const end = f.id.lastIndexOf(':');
++    const key = groups.get(f.id.slice('exercise:'.length, end));
++    const suffix = f.id.slice(end + 1);
++    if (!key || !['actual-change', 'load-change', 'load-volume-change'].includes(suffix)) {
++      throw new Error('Unlinked exercise comparison.');
++    }
++    return { ...f, id: 'exercise:' + key + ':' + suffix };
++  });
++  const context = input.arcContext!;
++  const limitations = context.limitations.map(line => line === oldBoundaryText ? boundaryText : line);
++  const withheld = 'Body measurements and derived facts are withheld by choice. Empty measurement fields do not describe recording habits.';
++  if (excluded && !limitations.includes(withheld)) limitations.push(withheld);
++  return {
++    ...input, exerciseExposures, facts, arcContext: { ...context, limitations },
++    body: excluded ? { records: [], statistics: bodyMeasurementStats([]) } : input.body,
++    dataCoverage: excluded ? { ...input.dataCoverage, measurementDays: 0 } : input.dataCoverage,
++    photos: { status: 'no_pixels_attached', localAnalysis: 'not_run', manifest: [] },
++  };
++}
++
++export function prepareTextArcPreview(input: WeeklyReviewInput, measurements: MeasurementScope = 'exclude'): TextArcPreview {
++  if (measurements !== 'include' && measurements !== 'exclude') throw new Error('Invalid measurement scope.');
+@@ -80,6 +126 @@ export function prepareTextArcPreview(input: WeeklyReviewInput): TextArcPreview
+-  const { historyContext, ...fields } = input;
+-  void historyContext;
+-  const candidate = {
+-    contractVersion: 'text-arc-payload.v1',
+-    input: { ...fields, photos: { status: 'no_pixels_attached', localAnalysis: 'not_run', manifest: [] } },
+-  };
++  const candidate = { contractVersion: 'text-arc-payload.v1', input: minimize(input, measurements) };
+diff --git a/src/ui/components/MachineWorkPanel.tsx b/src/ui/components/MachineWorkPanel.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..e8312d31c8387dcd0cf5c4ecd5cbe0e446c2ee09
+--- /dev/null
++++ b/src/ui/components/MachineWorkPanel.tsx
+@@ -0,0 +1,57 @@
++import { StyleSheet, Text, View } from 'react-native';
++import { EXERCISE_BY_ID } from '../../data/exercises.ts';
++import type { machineWork } from '../../domain/machineWork.ts';
++import { GlowButton } from './GlowButton.tsx';
++import { Screen } from './Screen.tsx';
++import { SystemPanel } from './SystemPanel.tsx';
++import { colors, spacing } from '../theme.ts';
++
++type Work = ReturnType<typeof machineWork>;
++const name = (exercise: string) => EXERCISE_BY_ID.get(exercise)?.name ?? exercise;
++
++export function MachineWorkPanel({ work, onPreview, onSource }: {
++  work: Work; onPreview: () => void; onSource: (id: string) => void;
++}) {
++  if (!work.reasons.length && !work.observations.length) return null;
++  const pairs = work.comparisons.filter(c => c.metric === 'actual-change');
++  const loads = new Map(work.comparisons.filter(c => c.metric === 'load-change').map(c => [c.to, c.value]));
++  return <SystemPanel eyebrow="LOCAL RECORDS" title="Machine loads">
++    {work.reasons.map(r => <Text key={r.exercise + r.code} style={styles.copy}>{name(r.exercise)} · {r.text}</Text>)}
++    {pairs.map(pair => {
++      const first = work.records.get(pair.from)!;
++      const last = work.records.get(pair.to)!;
++      const change = loads.get(pair.to);
++      return <View key={pair.to} style={styles.pair}>
++        <Text style={styles.title}>{name(first.exerciseId)} · Same recorded setup</Text>
++        <Text style={styles.copy}>{change === undefined ? 'Loads varied between work sets. No single change is shown.'
++          : 'Marked load change ' + (change > 0 ? '+' : '') + Number(change.toFixed(3)) + ' kg'}</Text>
++        <GlowButton label={'FIRST SESSION · ' + first.dateKey} variant="secondary"
++          onPress={() => onSource(work.localSources.get(pair.from)!)} />
++        <GlowButton label={'LATEST SESSION · ' + last.dateKey} variant="secondary"
++          onPress={() => onSource(work.localSources.get(pair.to)!)} />
++      </View>;
++    })}
++    {pairs.length ? <Text style={styles.copy}>These records do not establish a change in strength.</Text>
++      : <Text style={styles.copy}>Comparison requires two training days with the same machine and settings.</Text>}
++    <Text style={styles.copy}>The separate full text preview includes recorded loads.</Text>
++    {work.modelJson ?
++      <GlowButton label="PREVIEW MACHINE DATA · NO LOADS" variant="secondary" onPress={onPreview} />
++    : <Text style={styles.copy}>No eligible machine records to preview.</Text>}
++  </SystemPanel>;
++}
++
++export function MachineWorkPreview({ json, onBack }: { json: string; onBack: () => void }) {
++  return <Screen eyebrow="OFFLINE PREVIEW" title="Machine data" subtitle="AI analysis is off. Nothing is sent.">
++    <GlowButton label="BACK TO ARC REVIEW" variant="secondary" onPress={onBack} />
++    <SystemPanel eyebrow="POSSIBLE FUTURE INPUT" title="Exact machine data">
++      <Text style={styles.copy}>Each entry contains a temporary reference, exercise ID, completed and target reps, and effort per work set. Machine settings, dates and loads stay on this device.</Text>
++      <Text selectable style={styles.copy}>{json}</Text>
++    </SystemPanel>
++  </Screen>;
++}
++
++const styles = StyleSheet.create({
++  pair: { gap: spacing.sm, marginBottom: spacing.md },
++  title: { color: colors.primary, fontSize: 14, lineHeight: 20, fontWeight: '700' },
++  copy: { color: colors.text, lineHeight: 21, marginBottom: spacing.md },
++});
+diff --git a/src/ui/components/QuestBriefing.tsx b/src/ui/components/QuestBriefing.tsx
+index 46c4532f9dc619257a704cedcca1e5b17eb699b9..583f4bdd6964b8e0838108777a4437e92b9a2bcf 100644
+--- a/src/ui/components/QuestBriefing.tsx
++++ b/src/ui/components/QuestBriefing.tsx
+@@ -0,0 +1 @@
++import { useState } from 'react';
+@@ -5 +6 @@ import { hasMovementGuide } from '../../domain/rig/guideAvailability.ts';
+-import { buildQuestRecap } from '../../domain/questRecap.ts';
++import { buildQuestRecap, type QuestRecap } from '../../domain/questRecap.ts';
+@@ -19,0 +21,22 @@ interface QuestBriefingProps {
++function PreviousWork({ recap, exerciseId }: { recap: QuestRecap; exerciseId: string }) {
++  const [viewing, setViewing] = useState<string | null>(null);
++  const options = recap.machines.get(exerciseId);
++  const missing = 'No comparable session in the last 28 days.';
++  if (!options) {
++    const record = recap.previous.get(exerciseId);
++    return <Text style={styles.previous}>{record ? 'Last · ' + record : missing}</Text>;
++  }
++  if (!options.length) return <Text style={styles.previous}>No registered setup to compare here.</Text>;
++  if (!options.some(option => option.record)) return <Text style={styles.previous}>{missing}</Text>;
++  return <>
++    <Text style={styles.previous}>Check a setup for history only. Choose your machine during training.</Text>
++    {options.map(({ setup, record }) => <View key={setup.id}>
++      <Pressable accessibilityRole="button" accessibilityState={{ expanded: viewing === setup.id }}
++        style={styles.setup} onPress={() => setViewing(viewing === setup.id ? null : setup.id)}>
++        <Text style={styles.setupLabel}>{viewing === setup.id ? 'HIDE' : 'VIEW'} · {setup.location.toUpperCase()} / {setup.label}</Text>
++      </Pressable>
++      {viewing === setup.id ? <Text style={styles.previous}>{record ? 'Last · ' + record : missing}</Text> : null}
++    </View>)}
++  </>;
++}
++
+@@ -55,0 +79,2 @@ export function QuestBriefing({ visible, plan, profile, history, onAccept, onClo
++                {recap.showHistory && plan.exercises.some(item => item.exercise.loading) ?
++                  <Text style={styles.recapCue}>Past weights are records only. Choose your own weight today.</Text> : null}
+@@ -62,8 +87,8 @@ export function QuestBriefing({ visible, plan, profile, history, onAccept, onClo
+-                  <Text style={styles.sequenceIndex}>{`${index + 1}`.padStart(2, '0')}</Text>
+-                  <View style={styles.sequenceCopy}>
+-                    <Text style={styles.sequenceName}>{item.exercise.name}</Text>
+-                    <Text style={styles.sequenceMeta}>{item.selectionReasons?.map((reason) => reason.label).join(' · ') ?? item.exercise.primaryMuscle.toUpperCase()}</Text>
+-                    {!hasMovementGuide(item.exercise.id) ? <Text style={styles.noMotion}>Text only · no motion guide</Text> : null}
+-                    {recap?.previous.has(item.exercise.id) ? (
+-                      <Text style={styles.previous}>Last · {recap.previous.get(item.exercise.id)}</Text>
+-                    ) : null}
++                  <View style={styles.sequenceRow}>
++                    <Text style={styles.sequenceIndex}>{`${index + 1}`.padStart(2, '0')}</Text>
++                    <View style={styles.sequenceCopy}>
++                      <Text style={styles.sequenceName}>{item.exercise.name}</Text>
++                      <Text style={styles.sequenceMeta}>{item.selectionReasons?.map((reason) => reason.label).join(' · ') ?? item.exercise.primaryMuscle.toUpperCase()}</Text>
++                      {!hasMovementGuide(item.exercise.id) ? <Text style={styles.noMotion}>Text only · no motion guide</Text> : null}
++                    </View>
++                    <Text style={styles.sequenceTarget}>{item.sets} × {item.target}{item.exercise.repType === 'seconds' ? ' SEC' : ' REPS'}</Text>
+@@ -71 +96,3 @@ export function QuestBriefing({ visible, plan, profile, history, onAccept, onClo
+-                  <Text style={styles.sequenceTarget}>{item.sets} × {item.target}{item.exercise.repType === 'seconds' ? ' SEC' : ' REPS'}</Text>
++                  {recap?.showHistory && item.exercise.exerciseType !== 'warmup' ? (
++                    <PreviousWork recap={recap} exerciseId={item.exercise.id} />
++                  ) : null}
+@@ -129,0 +157,2 @@ const styles = StyleSheet.create({
++  setup: { minHeight: 48, justifyContent: 'center' },
++  setupLabel: { color: colors.primary, fontSize: 13, fontWeight: '700' },
+@@ -132 +161,2 @@ const styles = StyleSheet.create({
+-  sequence: { minHeight: 56, paddingVertical: spacing.sm, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: 'rgba(147,164,195,0.1)' },
++  sequenceRow: { flexDirection: 'row', alignItems: 'center' },
++  sequence: { minHeight: 56, paddingVertical: spacing.sm, justifyContent: 'center', borderBottomWidth: 1, borderBottomColor: 'rgba(147,164,195,0.1)' },
+diff --git a/src/ui/screens/ArcProgressReviewScreen.tsx b/src/ui/screens/ArcProgressReviewScreen.tsx
+index 22cc7c05ae0413bc81c233d2cc8789ed4f649f20..9accee0c6a2597f41609a60c021ce28191d99d3a 100644
+--- a/src/ui/screens/ArcProgressReviewScreen.tsx
++++ b/src/ui/screens/ArcProgressReviewScreen.tsx
+@@ -0,0 +1,2 @@
++import { machineWork } from '../../domain/machineWork.ts';
++import { MachineWorkPanel, MachineWorkPreview } from '../components/MachineWorkPanel.tsx';
+@@ -28,0 +31,5 @@ export function ArcProgressReviewScreen({ onBack }: { onBack: () => void }) {
++  const machines = useMemo(() => {
++    try { return bundle ? machineWork(bundle.input) : null; }
++    catch { return null; } // An unavailable optional panel must not block Arc Review.
++  }, [bundle]);
++  const [machinePreview, setMachinePreview] = useState<typeof machines>(null);
+@@ -54,0 +62,2 @@ export function ArcProgressReviewScreen({ onBack }: { onBack: () => void }) {
++  if (machines?.modelJson && machinePreview === machines) return <MachineWorkPreview
++    json={machines.modelJson} onBack={() => setMachinePreview(null)} />;
+@@ -71,0 +81 @@ export function ArcProgressReviewScreen({ onBack }: { onBack: () => void }) {
++      {machines ? <MachineWorkPanel work={machines} onSource={setSelectedEvidence} onPreview={() => setMachinePreview(machines)} /> : null}
+@@ -83 +93 @@ export function ArcProgressReviewScreen({ onBack }: { onBack: () => void }) {
+-      <GlowButton label="INSPECT TEXT AI DATA · OFFLINE" variant="secondary" onPress={() => setTextPreviewOpen(true)} />
++      <GlowButton label="LOCAL ARC DATA · WITH LOADS" variant="secondary" onPress={() => setTextPreviewOpen(true)} />
+diff --git a/src/ui/screens/TextArcPreviewScreen.tsx b/src/ui/screens/TextArcPreviewScreen.tsx
+index c032bc22e50b986be654adb79e85339a507b29d5..c3e1a3de233c731a5a3650d0d45dfad2c74ecb7f 100644
+--- a/src/ui/screens/TextArcPreviewScreen.tsx
++++ b/src/ui/screens/TextArcPreviewScreen.tsx
+@@ -3,0 +4 @@ import type { WeeklyReviewInput } from '../../domain/aiContracts.ts';
++import { textDigest } from '../../domain/textDelivery.ts';
+@@ -10,0 +12,3 @@ export function TextArcPreviewScreen({ input, onBack }: { input: WeeklyReviewInp
++  // A new snapshot or reopening the screen always returns to the narrower scope.
++  const [included, setIncluded] = useState<WeeklyReviewInput | null>(null);
++  const includeBody = included === input;
+@@ -12 +16,4 @@ export function TextArcPreviewScreen({ input, onBack }: { input: WeeklyReviewInp
+-    try { return { preview: prepareTextArcPreview(input), error: null }; }
++    try {
++      const preview = prepareTextArcPreview(input, includeBody ? 'include' : 'exclude');
++      return { preview, digest: textDigest(preview.canonicalJson), error: null };
++    }
+@@ -14 +21 @@ export function TextArcPreviewScreen({ input, onBack }: { input: WeeklyReviewInp
+-  }, [input]);
++  }, [input, includeBody]);
+@@ -18 +25 @@ export function TextArcPreviewScreen({ input, onBack }: { input: WeeklyReviewInp
+-  return <Screen eyebrow="OFFLINE · NO NETWORK REQUEST" title="Text AI Data Preview" subtitle="Review the exact proposed text payload before a future AI service is enabled.">
++  return <Screen eyebrow="OFFLINE · NO NETWORK REQUEST" title="Full local arc data" subtitle="Includes recorded loads even when body measurements are hidden. For local inspection only.">
+@@ -23,0 +31,5 @@ export function TextArcPreviewScreen({ input, onBack }: { input: WeeklyReviewInp
++    <SystemPanel eyebrow="LOCAL PREVIEW OPTIONS" title={includeBody ? 'Body measurements included' : 'Body measurements withheld'}>
++      <Text style={styles.copy}>This choice only changes this preview. It never grants consent. Removing measurements also removes derived trends and coverage.</Text>
++      <GlowButton label={includeBody ? 'EXCLUDE BODY MEASUREMENTS' : 'INCLUDE BODY MEASUREMENTS'} variant="secondary"
++        onPress={() => setIncluded(includeBody ? null : input)} />
++    </SystemPanel>
+@@ -25 +37,5 @@ export function TextArcPreviewScreen({ input, onBack }: { input: WeeklyReviewInp
+-      <TextArcSnapshot preview={preview} />
++      <TextArcSnapshot key={result.digest} preview={preview} />
++      <SystemPanel eyebrow="LOCAL CHECKSUM" title="Preview only">
++        <Text style={styles.copy}>The checksum identifies this local view only. It grants no consent to send data or spend money.</Text>
++        <Text selectable style={styles.copy}>SHA-256 · {result.digest}</Text>
++      </SystemPanel>
+@@ -49,0 +66,2 @@ export function TextArcSnapshot({ preview, demo = false }: { preview: TextArcPre
++      <Info label="DAYS WITHOUT WELLBEING LOGS" value={String(data.dataCoverage.missingWellbeingDays)} />
++      <Info label="SETS WITHOUT ACTUAL RESULTS" value={String(data.dataCoverage.missingActualSets)} />
+@@ -51 +69 @@ export function TextArcSnapshot({ preview, demo = false }: { preview: TextArcPre
+-      <Text style={styles.copy}>{demo ? 'All records are fictional. No profile, personal notes or photos from your device are used.' : 'Actual recorded sets, effort, goals, current equipment, movement results and any recorded wellbeing values can be included. Expand the full JSON below to inspect their exact contents, including personal notes.'}</Text>
++      <Text style={styles.copy}>{demo ? 'All records are fictional. No profile, personal notes or photos from your device are used.' : 'Actual recorded sets, effort, goals, current equipment, movement results and any recorded wellbeing values can be included. Dates, time zone and record IDs can still identify you. Keep this JSON private.'}</Text>
+@@ -54 +72 @@ export function TextArcSnapshot({ preview, demo = false }: { preview: TextArcPre
+-      <Text style={styles.copy}>No image pixels, local photo paths or photo identifiers. The photo manifest is empty. No previous AI conclusions, device credentials or API keys are included.</Text>
++      <Text style={styles.copy}>No machine labels, setup IDs, load-decision history, image pixels, local photo paths or photo identifiers. The photo manifest is empty. No previous AI conclusions, device credentials or API keys are included.</Text>
+@@ -57,2 +75,2 @@ export function TextArcSnapshot({ preview, demo = false }: { preview: TextArcPre
+-    <SystemPanel eyebrow="EXACT CANDIDATE REQUEST" title="Inspect complete JSON">
+-      <Text style={styles.copy}>{demo ? 'This is the exact test package. The local mock uses only the input shown here.' : 'The following string is the canonical candidate request. It is not encrypted, saved or transmitted by this screen. It will be regenerated if the underlying arc data changes.'}</Text>
++    <SystemPanel eyebrow={demo ? 'EXACT TEST PACKAGE' : 'LOCAL JSON · WITH LOADS'} title="Inspect complete JSON">
++      <Text style={styles.copy}>{demo ? 'This is the exact test package. The local mock uses only the input shown here.' : 'This local JSON can contain work and warm-up loads. Do not use it as a model request.'}</Text>
+diff --git a/src/ui/screens/WeeklyReviewScreen.tsx b/src/ui/screens/WeeklyReviewScreen.tsx
+index 324db749a44ec4146086af1f48c6ef83e6433179..da84382bdca771cac6b255403f85af8ee8b2dd58 100644
+--- a/src/ui/screens/WeeklyReviewScreen.tsx
++++ b/src/ui/screens/WeeklyReviewScreen.tsx
+@@ -38,0 +39,2 @@ export function WeeklyReviewScreen({ onBack }: { onBack: () => void }) {
++      {bundle.input.adherence.completedTrainingSessions > 0 ? <GlowButton label="VIEW COMPLETED SESSIONS" variant="secondary"
++        onPress={() => setSelectedId('training:completed')} /> : null}

@@ -1,0 +1,33 @@
+name: Android 14 isolated training update 24 to 25
+on:
+  push:
+    branches: ['test/android-24-to-25']
+    paths: ['tools/android/update-25.sh']
+permissions:
+  contents: read
+jobs:
+  upgrade:
+    if: >-
+      github.repository == 'szmitek/szmitek-abyss-protocol' &&
+      github.event.repository.private == false &&
+      github.ref == 'refs/heads/test/android-24-to-25' &&
+      github.event.before == 'ced2b6f7872b99e521077652ad752de1c41199bd' &&
+      github.event.forced == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_NO_DOTENV: '1'
+      EXPO_PUBLIC_ARC_REVIEW_DEMO: '0'
+    steps:
+      - name: Fetch the reviewed public test revision without credentials
+        run: |
+          set -eu
+          git init -q
+          git fetch -q --depth=1 https://github.com/szmitek/szmitek-abyss-protocol.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Build verified sources with one disposable test identity
+        run: bash tools/android/update-25.sh build 3>&1 > "$RUNNER_TEMP/native-build.log" 2>&1
+      - name: Complete workout and verify in-place update twice on offline Android 14
+        run: bash tools/android/update-25.sh update 3>&1 > "$RUNNER_TEMP/native-update.log" 2>&1
