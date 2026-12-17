@@ -11,7 +11,7 @@ jobs:
       github.repository == 'szmitek/szmitek-abyss-protocol' &&
       github.event.repository.private == false &&
       github.ref == 'refs/heads/test/android-24-to-25' &&
-      github.event.before == 'ced2b6f7872b99e521077652ad752de1c41199bd' &&
+      github.event.before == '548bf6dfafe3a6825d86fe439a4e9b8ba373b257' &&
       github.event.forced == false && github.run_attempt == 1
     runs-on: ubuntu-24.04
     timeout-minutes: 45

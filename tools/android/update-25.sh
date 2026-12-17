@@ -325,7 +325,8 @@ def train():
                          60 < (it[1][1]+it[1][3])/2 < 2350), None)
         # A tap can miss a partly visible control. Only completion feedback
         # ends the workout. Compare actual recorded sets with the initial plan.
-        if match('PERFECT') and any(it[0] == 'ENERGY ACQUIRED' for it in items):
+        if match('PERFECT') and any(it[0] in ('ALL SETS LOGGED', 'REWARD AFTER FEEDBACK') for it in items):
+            mark('Feedback available before save')
             break
         skip = match('SKIP RECOVERY')
         timer = match(r'START \d+ SEC TIMER')
@@ -348,12 +349,11 @@ def train():
     press('PERFECT')
     find('WORKOUT SAVED ON DEVICE')
     mark('Confirmed on-device save')
-    find('RETURN TO SYSTEM', True)
     report,_ = find(r'\+\d+ XP')
     assert reward[0] == report[0]
     total = int(report[0][1:].split()[0])
     assert 0 < total < 200
-    press('RETURN TO SYSTEM')
+    press('RETURN TO SYSTEM', True)
     mark('Comparing reward with the balance on Status')
     assert status_xp() == total
     mark('Verifying one completed history entry and matching set count')
