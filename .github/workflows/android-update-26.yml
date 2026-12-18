@@ -1,0 +1,37 @@
+name: Android 14 isolated training updates to 26
+on:
+  push:
+    branches: ['test/android-24-25-to-26']
+    paths: ['tools/android/update-26.sh']
+permissions:
+  contents: read
+jobs:
+  upgrade:
+    if: >-
+      github.repository == 'szmitek/szmitek-abyss-protocol' &&
+      github.event.repository.private == false &&
+      github.ref == 'refs/heads/test/android-24-25-to-26' &&
+      github.event.before == '9d44bc2468d183d2e8672c189e6d6bc917b42ddb' &&
+      github.event.forced == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_NO_DOTENV: '1'
+      EXPO_PUBLIC_ARC_REVIEW_DEMO: '0'
+    steps:
+      - name: Fetch exact public revision without credentials
+        run: |
+          set -eu
+          git init -q
+          git fetch -q --depth=1 https://github.com/szmitek/szmitek-abyss-protocol.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Verify three source trees and build x86_64 copies with one temporary certificate
+        id: build
+        run: bash tools/android/update-26.sh build 3>&1 > "$RUNNER_TEMP/native-build.log" 2>&1
+      - name: Fresh offline AVD 24 to 26 with history XP and technique
+        run: bash tools/android/update-26.sh 24 3>&1 > "$RUNNER_TEMP/native-24.log" 2>&1
+      - name: Fresh offline AVD 25 to 26 with history XP and technique
+        if: "!cancelled() && steps.build.outcome == 'success'"
+        run: bash tools/android/update-26.sh 25 3>&1 > "$RUNNER_TEMP/native-25.log" 2>&1

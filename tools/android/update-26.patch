@@ -1,0 +1,992 @@
+diff --git a/app.json b/app.json
+index 0598e3b..8a62fdf 100644
+--- a/app.json
++++ b/app.json
+@@ -5 +5 @@
+-    "version": "0.1.2",
++    "version": "0.1.3",
+@@ -36 +36 @@
+-      "versionCode": 25,
++      "versionCode": 26,
+diff --git a/package-lock.json b/package-lock.json
+index 21e9133..bd09aba 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -3 +3 @@
+-  "version": "0.1.2",
++  "version": "0.1.3",
+@@ -9 +9 @@
+-      "version": "0.1.2",
++      "version": "0.1.3",
+diff --git a/package.json b/package.json
+index 04c1ede..a34fcfd 100644
+--- a/package.json
++++ b/package.json
+@@ -3 +3 @@
+-  "version": "0.1.2",
++  "version": "0.1.3",
+diff --git a/src/data/techniqueSteps.ts b/src/data/techniqueSteps.ts
+new file mode 100644
+index 0000000..acccd03
+--- /dev/null
++++ b/src/data/techniqueSteps.ts
+@@ -0,0 +1,38 @@
++// Local technique copy only. Keep this out of saved exercise prescriptions.
++export const TECHNIQUE_STEPS: Readonly<Partial<Record<string, readonly [string, string]>>> = {
++  'machine-lat-pulldown': ['Sit facing the stack with thighs under the pad and feet flat. Take an overhand grip slightly wider than your shoulders.', 'Draw the elbows down toward your sides and bring the bar toward your upper chest. Let your arms straighten slowly.'],
++  'barbell-rdl': ['Stand tall with the bar against your thighs, feet about hip-width apart and knees soft.', 'Push your hips back and slide the bar close to your legs. Stop before your back rounds. Press through both feet to stand.'],
++  'barbell-bench-press': ['Set rack safeties to catch the bar above your neck and chest if you flatten out. Check them with an empty bar. Lie under the bar with feet planted and shoulder blades pulled together.', 'With a spotter, unrack over your shoulders. Lower toward mid-chest with wrists over elbows. Press up, then rack securely after the last rep.'],
++  'walkout-shoulder-tap': ['Stand with feet apart. Bend your knees and hinge forward until your hands reach the floor.', 'Walk your hands out to a high plank. Tap each opposite shoulder, one hand at a time. Walk your hands back and stand.'],
++  'wide-pushup': ['Start in a high plank with hands just outside shoulder width and a straight line from head to heels.', 'Bend your elbows diagonally back and lower your chest between your hands. Press the floor away to return.'],
++  'diamond-pushup': ['Start in a high plank. Bring your hands close together below your chest, with thumbs and index fingers facing each other.', 'Bend your elbows back, lowering your chest toward your hands. Press up without letting the hips sag.'],
++  'archer-pushup': ['Start in a high plank with feet apart and hands wide. Turn the fingers slightly outward if comfortable.', 'Bend one elbow and bring your chest toward that hand. Keep the other arm long without locking it. Press back to center and alternate.'],
++  'cossack-squat': ['Stand with feet wide and toes slightly turned out.', 'Sit back toward one heel, tracking that knee over the toes. Keep the other leg long. Push through the bent leg to stand and switch sides.'],
++  'single-calf-raise': ['Stand on one foot beside a wall. Rest your fingertips on the wall for balance.', 'Press through the ball of your foot to lift your heel. Pause and lower slowly. Repeat on the other foot.'],
++  'bridge-march': ['Lie on your back, knees bent and feet flat. Lift your hips to line up your shoulders, hips and knees.', 'Lift one foot just off the floor without letting the pelvis tip. Set it down and alternate feet, then lower the hips.'],
++  'single-leg-bridge': ['Lie on your back with one knee bent and foot planted. Extend the other leg in line with the opposite thigh.', 'Press through the planted foot to raise your hips. Lower slowly without arching your back. Switch legs.'],
++  'hamstring-walkout': ['Lie on your back with knees bent and heels planted. Raise your hips into a bridge.', 'Step one heel at a time away from your hips until just before the hips drop. Walk back in and lower.'],
++  'plank-shoulder-tap': ['Start in a high plank with hands below shoulders and feet apart.', 'Shift onto one hand. Touch the opposite shoulder with the free hand, put it down and switch sides.'],
++  'plank-up-down': ['Start in a forearm plank with elbows under shoulders and feet apart.', 'Plant one palm, then the other to reach a high plank. Lower one forearm at a time and alternate the leading arm.'],
++  'side-plank': ['Lie on one side with your elbow under your shoulder and legs straight.', 'Press into your forearm and the side of your lower foot. Lift your hips in line with shoulders and ankles. Hold and breathe, then lower and switch sides.'],
++  'reverse-crunch': ['Lie on your back with arms alongside you. Lift the knees over your hips and bend them to a right angle.', 'Exhale and curl your tailbone just off the floor. Lower your pelvis slowly until the knees are over the hips again.'],
++  'leg-raise': ['Lie on your back, arms by your sides and legs raised over your hips.', 'Brace your abdomen. Lower the legs together until just before your lower back lifts. Raise them back over your hips.'],
++  'hollow-hold': ['Lie on your back and draw your knees in. Lift your shoulders slightly and reach toward your feet.', 'Lengthen the legs and reach overhead only as far as you can keep your lower back down. Breathe through the hold, then tuck and relax.'],
++  'reverse-snow-angel': ['Lie face down with neck neutral, arms at your sides and palms facing the floor.', 'Float your hands and sweep your arms out toward overhead through a comfortable arc. Reverse slowly without lifting your ribs.'],
++  swimmer: ['Lie face down with arms reaching forward, legs long and eyes toward the floor.', 'Lift one arm and the opposite leg slightly. Lower both, then switch sides, keeping the pelvis still.'],
++  'jumping-jack': ['Stand with feet together, knees soft and arms by your sides.', 'Hop your feet apart as you raise your arms out and up. Hop back together as the arms lower. Land softly each time.'],
++  'mountain-climber': ['Start in a high plank with hands under your shoulders and hips level.', 'Draw one knee toward your chest. Extend that leg back as the other knee comes forward. Alternate at a controlled pace.'],
++  'cross-body-climber': ['Start in a high plank with hands under your shoulders.', 'Bring one knee toward the opposite elbow, then step back into plank. Alternate sides without letting the hips drop.'],
++  burpee: ['Stand with feet hip-width apart. Squat and plant both hands on the floor.', 'Step or hop back into plank, then bring the feet back toward your hands. Stand and reach up. If jumping, land softly.'],
++  'skater-jump': ['Stand on one leg with the knee soft and hips slightly back.', 'Push sideways and land on the opposite foot with the knee tracking over the toes. Steady yourself before jumping back.'],
++  'lateral-shuffle': ['Stand with feet apart, hips back and knees slightly bent. Clear space on both sides.', 'Push off one foot and step sideways. Follow with the trailing foot without crossing your legs. Reverse direction under control.'],
++  'child-pose-reach': ['Kneel on the floor, sit back toward your heels and reach forward with both hands.', 'Walk both hands to one side while keeping the hips back. Breathe into the opposite side of the ribs. Return to center and repeat the other way.'],
++  'world-greatest-stretch': ['From a high plank, step one foot outside the hand on that side. Lower the back knee if needed.', 'Keep the opposite hand planted. Turn the chest toward the front leg and reach that arm upward. Return the hand, step back and switch sides.'],
++  'hip-flexor-stretch': ['Kneel on one knee with the other foot flat in front. Keep your torso upright.', 'Gently squeeze the glute on the kneeling side and shift forward until you feel a mild stretch at the front of that hip. Hold, ease back and switch.'],
++  'hamstring-sweep': ['Place one heel a short step ahead with toes lifted. Bend the supporting knee slightly.', 'Hinge at your hips and sweep both hands past the front shin. Stand up and alternate feet.'],
++  'figure-four-stretch': ['Lie on your back with both knees bent. Rest one ankle on the opposite thigh above the knee.', 'Hold behind the supporting thigh and gently draw it toward your chest. Breathe, release and change sides.'],
++  'ninety-ninety-hip-switch': ['Sit with knees bent, feet wide and hands on the floor behind you for support.', 'Let both knees rotate to one side without forcing them down. Bring them through center and turn to the other side.'],
++  'thoracic-rotation': ['Lie on your side with hips and knees bent, knees together and both arms reaching forward.', 'Open the top arm toward the other side as your chest turns. Stop before your knees separate. Close slowly and repeat on the other side.'],
++  'ankle-rock': ['Face a wall with one foot slightly forward. Use the wall for balance.', 'Bend the front knee toward the wall in line with your toes. Stop before your heel lifts, rock back and switch feet.'],
++  'cobra-to-child': ['Lie face down with hands under shoulders and elbows close to your ribs.', 'Lift the chest gently without forcing your back. Lower, press up to hands and knees, then sit toward your heels with arms extended. Return through hands and knees.'],
++};
+diff --git a/src/domain/arcDirective.ts b/src/domain/arcDirective.ts
+index 063ba0b..24be0f0 100644
+--- a/src/domain/arcDirective.ts
++++ b/src/domain/arcDirective.ts
+@@ -53,0 +54,7 @@ export function trainingHistoryBefore(history: readonly WorkoutHistoryEntry[], d
++// The briefing, active set form and optional load review share one lookback.
++// Do not trim the archive or change how the generator builds the plan.
++export function recentTrainingHistory(history: readonly WorkoutHistoryEntry[], dateKey: string, start: string | null) {
++  return trainingHistoryBefore(history, dateKey, start)
++    .filter(entry => dayDifference(entry.dateKey, dateKey) <= 28);
++}
++
+diff --git a/src/domain/arcProgressReview.ts b/src/domain/arcProgressReview.ts
+index ea16bac..a493af7 100644
+--- a/src/domain/arcProgressReview.ts
++++ b/src/domain/arcProgressReview.ts
+@@ -0,0 +1 @@
++import { TRAINING_ARC_WEEKS } from './trainingArc.ts';
+@@ -59,0 +61,29 @@ export function prepareArcReview(snapshot: AppSnapshot, arcId: string, today: st
++
++// A local view of the existing completion fact. Never add these groups to the
++// review payload or reconstruct planned attendance from the current profile.
++export function arcTrainingWeeks(input: WeeklyReviewInput) {
++  const { period, arcContext, adherence } = input;
++  const completed = input.facts.find(f => f.id === 'training:completed');
++  if (!arcContext || !completed) throw new Error('Missing arc session evidence.');
++  const ids = new Set(completed.sourceIds);
++  const sessions = input.training.filter(w => ids.has(w.id));
++  if (sessions.length !== ids.size || ids.size !== adherence.completedTrainingSessions ||
++      sessions.some(w => !w.completed || w.context === 'trial' || w.dateKey < period.from || w.dateKey > period.to)) {
++    throw new Error('Inconsistent arc session evidence.');
++  }
++  const weeks = [];
++  for (let index = 0; index < TRAINING_ARC_WEEKS; index++) {
++    const from = shiftReviewDay(period.from, index * 7);
++    if (from > period.to) break;
++    const end = shiftReviewDay(from, 6);
++    const to = end > period.to ? period.to : end;
++    weeks.push({ week: index + 1, from, to, partial: to < end,
++      sessions: sessions.filter(w => w.dateKey >= from && w.dateKey <= to) });
++  }
++  // A delayed reassessment can extend the actual window past day 28.
++  if (period.to > arcContext.nominalEnd) {
++    weeks.push({ week: null, from: shiftReviewDay(arcContext.nominalEnd, 1), to: period.to, partial: false,
++      sessions: sessions.filter(w => w.dateKey > arcContext.nominalEnd) });
++  }
++  return weeks;
++}
+diff --git a/src/domain/loadGuidance.ts b/src/domain/loadGuidance.ts
+index 98856bb..ceff409 100644
+--- a/src/domain/loadGuidance.ts
++++ b/src/domain/loadGuidance.ts
+@@ -2 +2 @@ import { sameMachine, setupsForExercise } from './loadouts.ts';
+-import { getArcDirective, trainingHistoryBefore } from './arcDirective.ts';
++import { getArcDirective, recentTrainingHistory } from './arcDirective.ts';
+@@ -12 +12,4 @@ export function loadGuidance(exercise: Exercise, profile: UserProfile, history:
+-  const samples = trainingHistoryBefore(history, dateKey, directive.historyStart).flatMap((workout) => {
++  if (!exercise.requiredEquipment.every((item) => profile.availableEquipment.includes(item)) || hasSafetyHold(profile.healthProfile) || !isHealthCompatible(exercise, profile) || !isCalibrationCompatible(exercise, profile)) return { previousKg: null, message: 'PLAYER CHECKS // Review current limitations before selecting an external load.' };
++  if (reduced || directive.rebuilding || readinessForDate(profile, dateKey)?.band !== 'normal') return { previousKg: null, message: 'LOAD HELD // Choose a manageable lighter load today. No load increase is suggested.' };
++  if (directive.returning) return { previousKg: null, message: 'RETURN PLAN // Choose a manageable load for today. Earlier weights are kept in your history.' };
++  const samples = recentTrainingHistory(history, dateKey, directive.historyStart).flatMap((workout) => {
+@@ -18,2 +20,0 @@ export function loadGuidance(exercise: Exercise, profile: UserProfile, history:
+-  if (!exercise.requiredEquipment.every((item) => profile.availableEquipment.includes(item)) || hasSafetyHold(profile.healthProfile) || !isHealthCompatible(exercise, profile) || !isCalibrationCompatible(exercise, profile)) return { previousKg: null, message: 'PLAYER CHECKS // Review current limitations before selecting an external load.' };
+-  if (reduced || directive.rebuilding || readinessForDate(profile, dateKey)?.band !== 'normal') return { previousKg: null, message: 'LOAD HELD // Choose a manageable lighter load today. No load increase is suggested.' };
+diff --git a/src/domain/loadProgression.ts b/src/domain/loadProgression.ts
+index ce822e8..b72de91 100644
+--- a/src/domain/loadProgression.ts
++++ b/src/domain/loadProgression.ts
+@@ -1 +1 @@
+-import { getArcDirective, trainingHistoryBefore } from './arcDirective.ts';
++import { getArcDirective, recentTrainingHistory } from './arcDirective.ts';
+@@ -27 +27 @@ export function loadProgressionOffer(exercise: Exercise, profile: UserProfile, h
+-  const samples = trainingHistoryBefore(history, dateKey, directive.evidenceStart).flatMap((workout) => {
++  const samples = recentTrainingHistory(history, dateKey, directive.evidenceStart).flatMap((workout) => {
+diff --git a/src/domain/questRecap.ts b/src/domain/questRecap.ts
+index f3120c4..315e7a6 100644
+--- a/src/domain/questRecap.ts
++++ b/src/domain/questRecap.ts
+@@ -1 +1 @@
+-import { getArcDirective, trainingHistoryBefore } from './arcDirective.ts';
++import { getArcDirective, recentTrainingHistory } from './arcDirective.ts';
+@@ -4 +3,0 @@ import { hasSafetyHold, isHealthCompatible } from './health.ts';
+-import { dayDifference } from './date.ts';
+@@ -56,2 +55,2 @@ export function buildQuestRecap(plan: WorkoutPlan, profile: UserProfile, history
+-  const sessions = trainingHistoryBefore(history, plan.dateKey, directive.historyStart)
+-    .filter(entry => dayDifference(entry.dateKey, plan.dateKey) <= 28 && hasNormalWork(entry));
++  const sessions = recentTrainingHistory(history, plan.dateKey, directive.historyStart)
++    .filter(hasNormalWork);
+diff --git a/src/domain/rig/starterGuides.ts b/src/domain/rig/starterGuides.ts
+new file mode 100644
+index 0000000..82bc46c
+--- /dev/null
++++ b/src/domain/rig/starterGuides.ts
+@@ -0,0 +1,251 @@
++import { TECHNIQUE_STEPS } from '../../data/techniqueSteps.ts';
++import { point as p, offset as add, joint, type LineSegment } from './geometry.ts';
++import type { Vec } from './types.ts';
++
++// Keep the original setup and execution cues alongside the two stills.
++function guide(id: string, start: string, finish: string, note = '') {
++  return [start, finish, [...TECHNIQUE_STEPS[id]!, note].join(' ').trim()] as const;
++}
++
++export const STARTER_GUIDES = {
++  'cobra-to-child': guide('cobra-to-child', 'LOW COBRA', 'SIT BACK'),
++  'reverse-snow-angel': guide('reverse-snow-angel', 'SIDES', 'OVERHEAD'),
++  'jumping-jack': guide('jumping-jack', 'TOGETHER', 'APART'),
++  'wide-pushup': guide('wide-pushup', 'PLANK', 'LOWER', 'Top view shows hand spacing.'),
++  'leg-raise': guide('leg-raise', 'LEGS UP', 'LOWER'),
++  'bridge-march': guide('bridge-march', 'BRIDGE', 'MARCH', 'One side shown.'),
++  swimmer: guide('swimmer', 'REST', 'LIFT', 'The highlighted arm and opposite leg move together. Switch sides each time.'),
++  'machine-lat-pulldown': guide('machine-lat-pulldown', 'REACH', 'PULL'),
++  'barbell-rdl': guide('barbell-rdl', 'STAND', 'HINGE'),
++  'barbell-bench-press': guide('barbell-bench-press', 'PRESS', 'LOWER', 'The demo shows the rep between unracking and reracking.'),
++} as const;
++
++type Id = keyof typeof STARTER_GUIDES;
++export function isStarterGuide(id: string): id is Id {
++  return Object.hasOwn(STARTER_GUIDES, id);
++}
++
++export function starterView(id: Id) {
++  switch (id) {
++    case 'reverse-snow-angel': return 'TOP';
++    case 'jumping-jack':
++    case 'machine-lat-pulldown': return 'FRONT';
++    case 'wide-pushup':
++    case 'swimmer': return 'SIDE + TOP';
++    default: return 'SIDE';
++  }
++}
++
++function ray(a: Vec, length: number, angle: number) {
++  return add(a, length * Math.cos(angle), length * Math.sin(angle));
++}
++
++// u goes from 0 to 1 and back. Points use the existing 300 × 220 viewport.
++export function starterFrame(id: Id, u: number) {
++  const lines: LineSegment[] = [];
++  const draw = (from: Vec, to: Vec, width = 10, tone: LineSegment['tone'] = 'base') =>
++    lines.push({ from, to, width, tone });
++  const surface = (a: Vec, b: Vec, width = 6) => draw(a, b, width, 'surface');
++  const active = (a: Vec, b: Vec, width = 10) => draw(a, b, width, 'primary');
++  const body = (hip: Vec, shoulder: Vec, head: Vec) => {
++    draw(hip, shoulder, 18, 'secondary');
++    draw(shoulder, head, 9);
++    return { lines, head, hip, shoulder };
++  };
++  // End-on barbell plate. Its center is the hand, not a floating weight.
++  const plate = (hand: Vec) => {
++    for (let i = 0; i < 16; i++) {
++      draw(ray(hand, 13, i * Math.PI / 8), ray(hand, 13, (i + 1) * Math.PI / 8), 4, 'secondary');
++    }
++    draw(hand, hand, 7);
++  };
++
++  if (id === 'reverse-snow-angel') {
++    const hip = p(150, 144), shoulder = p(150, 94);
++    const frame = body(hip, shoulder, p(150, 72));
++    draw(p(133, 94), p(167, 94), 13);
++    for (const s of [-1, 1]) {
++      draw(add(hip, 6 * s, 0), p(150 + s * 10, 207), 12);
++      const start = add(shoulder, 17 * s, 0);
++      const angle = .14 + 2.73 * u;
++      active(start, add(start, s * 68 * Math.sin(angle), 68 * Math.cos(angle)));
++    }
++    return frame;
++  }
++
++  surface(p(18, 204), p(282, 204), 3);
++  if (id === 'cobra-to-child') {
++    // Lower the chest first, press through all fours, then fold the hips.
++    // Both hands and knees stay planted on the way back as well.
++    const knee = p(111, 197), palm = p(192, 199);
++    const phase = (start: number, end: number) => {
++      const t = Math.max(0, Math.min(1, (u - start) / (end - start)));
++      return t * t * (3 - 2 * t);
++    };
++    const lower = phase(0, .24);
++    const rise = phase(.24, .63);
++    const sit = phase(.63, 1);
++    const hip = ray(knee, 55, -(6 + 84 * rise + 65 * sit) * Math.PI / 180);
++    const tilt = (-33 + 29 * lower - 4 * rise + 15 * sit) * Math.PI / 180;
++    const shoulder = ray(hip, 67, tilt);
++    const elbow = joint(shoulder, palm, 34, 1);
++    draw(p(38, 199), p(56, 199));
++    draw(p(56, 199), knee);
++    draw(knee, hip, 13);
++    const frame = body(hip, shoulder, ray(shoulder, 24, Math.min(0, tilt)));
++    active(shoulder, elbow);
++    active(elbow, palm, 9);
++    draw(palm, add(palm, 14, 0));
++    return frame;
++  }
++
++  if (id === 'jumping-jack') {
++    // Both feet leave the floor before separating. Soft knees at each landing.
++    const lift = Math.sin(Math.PI * u);
++    const footY = 199 - 13 * lift;
++    const spread = 7 + 28 * u;
++    const hip = p(150, footY - Math.sqrt((76 + 3 * lift) ** 2 - (spread - 6) ** 2));
++    const shoulder = add(hip, 0, -47);
++    const frame = body(hip, shoulder, add(shoulder, 0, -22));
++    draw(add(shoulder, -17, 0), add(shoulder, 17, 0), 12);
++    for (const s of [-1, 1]) {
++      const foot = p(150 + s * spread, footY);
++      const knee = p(150 + s * (spread + 6) / 2, (footY + hip.y) / 2);
++      active(add(hip, s * 6, 0), knee, 13);
++      active(knee, foot);
++      draw(foot, add(foot, s * 12, 0));
++      const start = add(shoulder, 17 * s, 0), angle = .13 + 2.83 * u;
++      active(start, add(start, s * 59 * Math.sin(angle), 59 * Math.cos(angle)));
++    }
++    return frame;
++  }
++
++  if (id === 'machine-lat-pulldown') {
++    const hip = p(150, 143), shoulder = p(150, 92);
++    const y = 27 + 67 * u;
++    surface(p(150, 5), p(150, y), 3);
++    surface(p(126, 5), p(174, 5));
++    surface(p(150, 156), p(150, 200));
++    surface(p(112, 155), p(188, 155), 9);
++    const frame = body(hip, shoulder, p(150, 69));
++    draw(p(125, 92), p(175, 92), 13);
++    for (const s of [-1, 1] as const) {
++      const knee = add(hip, s * 27, 8), foot = add(knee, s * 2, 48);
++      draw(hip, knee, 14);
++      draw(knee, foot, 11);
++      draw(foot, add(foot, s * 13, 0));
++      const start = add(shoulder, s * 25, 0), hand = p(150 + s * 44, y);
++      const elbow = joint(start, hand, 34, s);
++      active(start, elbow, 11);
++      active(elbow, hand, 9);
++    }
++    surface(p(116, 136), p(184, 136), 10);
++    // Last stroke passes in front of the face on the way to the upper chest.
++    draw(p(94, y), p(206, y), 6, 'secondary');
++    return frame;
++  }
++
++  if (id === 'barbell-rdl') {
++    const ankle = p(133, 199);
++    const knee = ray(ankle, 45, -Math.PI / 2 + .05 - .15 * u);
++    const hip = ray(knee, 45, -Math.PI / 2 - .10 - .51 * u);
++    const tilt = -Math.PI / 2 + 1.1 * u;
++    const shoulder = ray(hip, 54, tilt);
++    const barX = 146 - 6 * u;
++    const hand = p(barX, shoulder.y + Math.sqrt(62 ** 2 - (barX - shoulder.x) ** 2));
++    draw(ankle, add(ankle, 21, 0));
++    draw(ankle, knee, 11);
++    draw(knee, hip, 14);
++    const frame = body(hip, shoulder, ray(shoulder, 24, tilt));
++    active(shoulder, hand);
++    plate(hand);
++    return frame;
++  }
++
++  if (id === 'barbell-bench-press') {
++    const shoulder = p(90, 124), hip = p(152, 124);
++    const hand = p(90 + 20 * u, 56 + 56 * u);
++    const elbow = add(hand, 0, 34);
++    surface(p(37, 39), p(37, 201));
++    surface(p(37, 66), p(52, 66));
++    surface(p(48, 139), p(164, 139), 12);
++    surface(p(148, 146), p(148, 201));
++    draw(hip, p(205, 144), 14);
++    draw(p(205, 144), p(205, 199));
++    draw(p(205, 199), p(227, 199));
++    const frame = body(hip, shoulder, p(65, 121));
++    // Side projection foreshortens the upper arm as the elbows move apart.
++    active(shoulder, elbow, 11);
++    active(elbow, hand, 9);
++    plate(hand);
++    return frame;
++  }
++
++  if (id === 'leg-raise') {
++    const hip = p(142, 194), shoulder = p(80, 194);
++    const frame = body(hip, shoulder, p(55, 191));
++    draw(shoulder, p(139, 199), 9);
++    const ankle = ray(hip, 100, -Math.PI / 2 + 1.09 * u);
++    active(hip, ankle, 13);
++    draw(ankle, ray(ankle, 17, -Math.PI / 2 + .42 + 1.09 * u), 9);
++    return frame;
++  }
++
++  if (id === 'bridge-march') {
++    const hip = p(135, 166), shoulder = p(70, 194);
++    const frame = body(hip, shoulder, p(46, 191));
++    draw(shoulder, p(133, 199), 9);
++    const planted = p(186, 144), ankle = p(186, 199);
++    draw(hip, planted, 14);
++    draw(planted, ankle, 11);
++    draw(ankle, add(ankle, 20, 0));
++    const knee = ray(hip, Math.hypot(51, 22), -Math.atan2(22, 51) - .43 * u);
++    const foot = add(knee, 0, 55);
++    active(hip, knee, 12);
++    active(knee, foot, 9);
++    active(foot, add(foot, 20, 0));
++    return frame;
++  }
++
++  if (id === 'swimmer') {
++    // Top inset identifies the diagonal pair that lifts in the side view.
++    const hip = p(116, 182), shoulder = p(180, 182);
++    draw(hip, p(31, 198), 11);
++    draw(shoulder, p(253, 198));
++    const frame = body(hip, shoulder, p(203, 183));
++    active(add(hip, 0, 7), ray(add(hip, 0, 7), 86, Math.PI - .1 + .38 * u), 11);
++    active(add(shoulder, 0, -7), ray(add(shoulder, 0, -7), 75, .12 - .38 * u));
++    surface(p(121, 91), p(171, 91), 16);
++    draw(p(190, 91), p(190, 91), 18);
++    draw(p(121, 85), p(54, 77), 8);
++    draw(p(171, 101), p(229, 107), 7);
++    active(p(121, 97), p(54 + 3 * u, 105), 8);
++    active(p(171, 81), p(229 - 2 * u, 75), 7);
++    return frame;
++  }
++
++  // No generic fallback pose for a future exercise.
++  if (id !== 'wide-pushup') throw new Error('Missing movement for ' + (id satisfies never));
++  // Wide push-up. Side elevation shows depth, overhead inset shows placement.
++  const toe = p(33, 199), hand = p(160, 199);
++  const ankle = p(28, 182);
++  const shoulder = ray(ankle, 138, -.29 + .27 * u);
++  const hip = ray(ankle, 80, -.29 + .27 * u);
++  const elbow = joint(shoulder, hand, 30, 1);
++  draw(toe, ankle);
++  draw(ankle, hip, 12);
++  const frame = body(hip, shoulder, ray(shoulder, 23, -.29 + .27 * u));
++  active(shoulder, elbow);
++  active(elbow, hand);
++  draw(hand, add(hand, 14, 0));
++  surface(p(250, 136), p(250, 95), 14);
++  surface(p(232, 95), p(268, 95), 8);
++  for (const s of [-1, 1]) {
++    const start = p(250 + 18 * s, 95), palm = p(250 + 29 * s, 85);
++    const bend = add(start, s * (6 + 14 * u), -5 + 21 * u);
++    active(start, bend, 6);
++    active(bend, palm, 6);
++    draw(palm, add(palm, 0, -8), 6);
++  }
++  return frame;
++}
+diff --git a/src/domain/rig/technique.ts b/src/domain/rig/technique.ts
+index 8a19838..0bdf339 100644
+--- a/src/domain/rig/technique.ts
++++ b/src/domain/rig/technique.ts
+@@ -1,0 +2 @@ import { point, offset, joint, type LineSegment } from './geometry.ts';
++import { STARTER_GUIDES, isStarterGuide, starterFrame } from './starterGuides.ts';
+@@ -10,0 +12 @@ export const TECHNIQUES = {
++  ...STARTER_GUIDES,
+@@ -40,0 +43 @@ export function techniqueFrame(id: Exclude<TechniqueId, 'bodyweight-squat'>, cyc
++  if (isStarterGuide(id)) return starterFrame(id, u);
+diff --git a/src/domain/workoutLifecycle.ts b/src/domain/workoutLifecycle.ts
+index 6e30a57..11834ab 100644
+--- a/src/domain/workoutLifecycle.ts
++++ b/src/domain/workoutLifecycle.ts
+@@ -3 +3 @@ import { returnPlanActive } from './returnTraining.ts';
+-import { trainingGate } from './generator.ts';
++import { replaceExerciseInPlan, trainingGate } from './generator.ts';
+@@ -5 +5 @@ import { readinessForDate } from './readiness.ts';
+-import type { ActiveWorkout, AppSnapshot, SetKind, SetPerformance } from './types.ts';
++import type { ActiveWorkout, AppSnapshot, ExercisePrescription, SetKind, SetPerformance, UserProfile } from './types.ts';
+@@ -34,0 +35,40 @@ export function workoutResumeBlock(snapshot: AppSnapshot, now = new Date()): str
++// In-memory only. An old dialog cannot authorize another step, even after
++// swapping back to the same exercise or reopening a saved session.
++export interface ReplacementPreview {
++  active: ActiveWorkout;
++  profile: UserProfile;
++  alternative: ExercisePrescription | null;
++}
++
++export function canReplace(active: ActiveWorkout) {
++  const i = active.exerciseIndex;
++  return !!active.plan.exercises[i] && active.completedSets[i] === 0
++    && !active.warmupSets?.[i]?.length && !active.recordedSets?.[i]?.length;
++}
++
++export function previewReplacement(active: ActiveWorkout, profile: UserProfile): ReplacementPreview {
++  const i = active.exerciseIndex;
++  const plan = canReplace(active) ? replaceExerciseInPlan(active.plan, i, profile) : null;
++  return { active, profile, alternative: plan?.exercises[i] ?? null };
++}
++
++export function acceptReplacement(snapshot: AppSnapshot, preview: ReplacementPreview, exclude: boolean, now = new Date()): AppSnapshot {
++  const { activeWorkout: active, profile } = snapshot;
++  if (!active || !profile || active !== preview.active || profile !== preview.profile ||
++      !preview.alternative || !canReplace(active) || workoutResumeBlock(snapshot, now)) return snapshot;
++
++  const i = active.exerciseIndex;
++  const original = active.plan.exercises[i]!.exercise.id;
++  const nextProfile = exclude && !profile.excludedExercises.includes(original)
++    ? { ...profile, excludedExercises: [...profile.excludedExercises, original] } : profile;
++  // Only the generator can supply the actual replacement.
++  const plan = replaceExerciseInPlan(active.plan, i, nextProfile);
++  const next = plan?.exercises[i];
++  const shown = preview.alternative;
++  if (!plan || !next || next.exercise.id !== shown.exercise.id || next.sets !== shown.sets ||
++      next.target !== shown.target || next.restSeconds !== shown.restSeconds) return snapshot;
++  const dailyQuest = snapshot.dailyQuest?.id === active.questId ? { ...snapshot.dailyQuest, plan } : snapshot.dailyQuest;
++  return { ...snapshot, profile: nextProfile, weeklyProtocol: exclude ? null : snapshot.weeklyProtocol,
++    dailyQuest, activeWorkout: { ...active, plan } };
++}
++
+diff --git a/src/state/AppStore.tsx b/src/state/AppStore.tsx
+index d39dbe0..59ecb7a 100644
+--- a/src/state/AppStore.tsx
++++ b/src/state/AppStore.tsx
+@@ -11,2 +11,2 @@ import { toDateKey } from '../domain/date.ts';
+-import { completeWorkoutSet, millisecondsUntilNextDay, workoutReadyToFinish, workoutResumeBlock } from '../domain/workoutLifecycle.ts';
+-import { generateRankTrial, replaceExerciseInPlan } from '../domain/generator.ts';
++import { acceptReplacement, type ReplacementPreview, completeWorkoutSet, millisecondsUntilNextDay, workoutReadyToFinish, workoutResumeBlock } from '../domain/workoutLifecycle.ts';
++import { generateRankTrial } from '../domain/generator.ts';
+@@ -49,2 +49,2 @@ interface AppStoreValue {
+-  replaceCurrentExercise: (permanentlyExclude: boolean) => void;
+-  completeCurrentSet: (expectedStep: string, performance?: SetPerformance, kind?: SetKind) => void;
++  replaceCurrentExercise: (preview: ReplacementPreview, permanentlyExclude: boolean) => void;
++  completeCurrentSet: (expectedStep: string, performance?: SetPerformance, kind?: SetKind) => boolean;
+@@ -352,19 +352,2 @@ export function AppStoreProvider({ children }: PropsWithChildren) {
+-  const replaceCurrentExercise = useCallback((permanentlyExclude: boolean) => {
+-    if (!workoutActionAllowed()) return;
+-    commit((current) => {
+-      const active = current.activeWorkout;
+-      const profile = current.profile;
+-      if (!active || !profile || (active.completedSets[active.exerciseIndex] ?? 0) > 0 || (active.warmupSets?.[active.exerciseIndex]?.length ?? 0) > 0) return current;
+-      const currentExercise = active.plan.exercises[active.exerciseIndex]?.exercise;
+-      if (!currentExercise) return current;
+-
+-      const nextProfile = permanentlyExclude && !profile.excludedExercises.includes(currentExercise.id)
+-        ? { ...profile, excludedExercises: [...profile.excludedExercises, currentExercise.id] }
+-        : profile;
+-      const plan = replaceExerciseInPlan(active.plan, active.exerciseIndex, nextProfile);
+-      if (!plan) return current;
+-      const dailyQuest = current.dailyQuest?.id === active.questId
+-        ? { ...current.dailyQuest, plan }
+-        : current.dailyQuest;
+-      return { ...current, profile: nextProfile, weeklyProtocol: permanentlyExclude ? null : current.weeklyProtocol, dailyQuest, activeWorkout: { ...active, plan } };
+-    });
++  const replaceCurrentExercise = useCallback((preview: ReplacementPreview, permanentlyExclude: boolean) => {
++    if (workoutActionAllowed()) commit(current => acceptReplacement(current, preview, permanentlyExclude));
+@@ -378,2 +361,7 @@ export function AppStoreProvider({ children }: PropsWithChildren) {
+-    if (workoutActionAllowed()) commit((current) => completeWorkoutSet(current, expectedStep, new Date(), performance, kind));
+-  }, [commit, workoutActionAllowed]);
++    // Swapping A → B → A can reproduce a step key. Accept a submission
++    // only from the exact workout snapshot that rendered its form.
++    const expected = snapshot.activeWorkout;
++    if (!expected || expected !== currentRef.current.activeWorkout || !workoutActionAllowed()) return false;
++    commit((current) => completeWorkoutSet(current, expectedStep, new Date(), performance, kind));
++    return currentRef.current.activeWorkout !== expected;
++  }, [commit, workoutActionAllowed, snapshot.activeWorkout]);
+diff --git a/src/ui/components/ArcSessionPanel.tsx b/src/ui/components/ArcSessionPanel.tsx
+new file mode 100644
+index 0000000..ee359d6
+--- /dev/null
++++ b/src/ui/components/ArcSessionPanel.tsx
+@@ -0,0 +1,56 @@
++import { useState } from 'react';
++import { StyleSheet, Text, View } from 'react-native';
++import type { WeeklyReviewInput } from '../../domain/aiContracts.ts';
++import type { arcTrainingWeeks } from '../../domain/arcProgressReview.ts';
++import { GlowButton } from './GlowButton.tsx';
++import { SystemPanel } from './SystemPanel.tsx';
++import { colors, spacing } from '../theme.ts';
++
++export function ArcSessionPanel({ weeks, adherence, expanded, onExpand, onSource }: {
++  weeks: ReturnType<typeof arcTrainingWeeks>;
++  adherence: WeeklyReviewInput['adherence'];
++  expanded: string | null;
++  onExpand: (from: string | null) => void;
++  onSource: (id: string) => void;
++}) {
++  const { completedTrainingSessions: count, activeDays } = adherence;
++  return <SystemPanel eyebrow="LOCAL TRAINING LOG" title="Training by week">
++    <Text style={styles.total}>{count} completed {count === 1 ? 'session' : 'sessions'} · {activeDays} active {activeDays === 1 ? 'day' : 'days'}</Text>
++    <Text style={styles.copy}>{activeDays === 0 ? 'No completed training sessions logged in this period.'
++      : activeDays === 1 ? 'Only one training day recorded. Too little evidence to compare performance.'
++      : 'These counts show recorded activity. They cannot establish a change in strength.'}</Text>
++    {weeks.map(({ week, from, to, partial, sessions }) => {
++      const open = expanded === from;
++      const title = week === null ? 'After week 4' : 'Week ' + week;
++      return <View key={from} style={styles.group}>
++        <Text style={styles.date}>{title}{partial ? ' · partial' : ''} · {from} – {to}</Text>
++        {sessions.length === 0 ? <Text style={styles.copy}>No sessions logged</Text> :
++          <GlowButton variant="secondary" label={(open ? 'HIDE' : 'VIEW') + ' ' + sessions.length +
++            (sessions.length === 1 ? ' SESSION' : ' SESSIONS') + ' · ' + title.toUpperCase()}
++            onPress={() => onExpand(open ? null : from)} />}
++        {open ? <SessionLinks sessions={sessions} onSource={onSource} /> : null}
++      </View>;
++    })}
++    <Text style={styles.copy}>Includes return sessions with logged sets. Rank trials and unfinished sessions are excluded.</Text>
++  </SystemPanel>;
++}
++
++// A late reassessment may leave many additional sessions in the last group.
++function SessionLinks({ sessions, onSource }: {
++  sessions: WeeklyReviewInput['training']; onSource: (id: string) => void;
++}) {
++  const [limit, setLimit] = useState(12);
++  return <>
++    {sessions.slice(0, limit).map((w, i) => <GlowButton key={w.id} variant="secondary"
++      label={`${i + 1} · ${w.dateKey} · ${w.context.toUpperCase()} · ${Math.round(w.durationSeconds / 60)} MIN`}
++      onPress={() => onSource(w.id)} />)}
++    {limit < sessions.length ? <GlowButton label="MORE SESSIONS" variant="secondary" onPress={() => setLimit(n => n + 12)} /> : null}
++  </>;
++}
++
++const styles = StyleSheet.create({
++  total: { color: colors.primary, fontWeight: '700', fontSize: 16, lineHeight: 23 },
++  copy: { color: colors.text, lineHeight: 21, marginTop: spacing.sm },
++  date: { color: colors.text, fontWeight: '700', lineHeight: 21 },
++  group: { marginVertical: spacing.sm, gap: spacing.sm },
++});
+diff --git a/src/ui/components/ExerciseGuide.tsx b/src/ui/components/ExerciseGuide.tsx
+index 2b0368b..6f36878 100644
+--- a/src/ui/components/ExerciseGuide.tsx
++++ b/src/ui/components/ExerciseGuide.tsx
+@@ -3,0 +4 @@ import { AccessibilityInfo, AppState, Image, type ImageSourcePropType, Pressable
++import { TECHNIQUE_STEPS } from '../../data/techniqueSteps.ts';
+@@ -187,0 +189 @@ function GuideUnavailable({ exercise }: { exercise: Exercise }) {
++  const steps = TECHNIQUE_STEPS[exercise.id];
+@@ -189,2 +191 @@ function GuideUnavailable({ exercise }: { exercise: Exercise }) {
+-    <View accessibilityLabel={`Movement instructions for ${exercise.name}`} style={[styles.root, styles.fallback]}>
+-      <View style={styles.fallbackRune}><Text style={styles.fallbackRuneText}>◇</Text></View>
++    <View accessibilityLabel={`Movement instructions for ${exercise.name}`} style={styles.fallback}>
+@@ -192,2 +193,6 @@ function GuideUnavailable({ exercise }: { exercise: Exercise }) {
+-      <Text style={styles.fallbackTitle}>{exercise.primaryMuscle.toUpperCase()}</Text>
+-      <Text style={styles.fallbackCopy}>Read the System Tip below. If you are unsure how to move, replace the exercise or stop the workout.</Text>
++      {steps ? <>
++        <Text style={styles.fallbackTitle}>START POSITION</Text>
++        <Text style={styles.fallbackCopy}>{steps[0]}</Text>
++        <Text style={styles.fallbackTitle}>MOVEMENT</Text>
++        <Text style={styles.fallbackCopy}>{steps[1]}</Text>
++      </> : <Text style={styles.fallbackCopy}>Check the instructions below. Skip the movement if you are unsure how to do it.</Text>}
+@@ -259,6 +264,4 @@ const styles = StyleSheet.create({
+-  fallback: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 34 },
+-  fallbackRune: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.line },
+-  fallbackRuneText: { color: colors.primary, fontSize: 36, lineHeight: 40, textShadowColor: colors.primary, textShadowRadius: 12 },
+-  fallbackEyebrow: { color: colors.textDim, fontSize: 7, fontWeight: '900', letterSpacing: 1.4, marginTop: 14 },
+-  fallbackTitle: { color: colors.text, fontSize: 14, fontWeight: '900', letterSpacing: 1.1, marginTop: 5 },
+-  fallbackCopy: { color: colors.textMuted, fontSize: 9, lineHeight: 14, textAlign: 'center', marginTop: 7 },
++  fallback: { padding: spacing.md, gap: spacing.sm, backgroundColor: colors.panelStrong, borderRadius: radius.md },
++  fallbackEyebrow: { color: colors.warning, fontSize: 12, fontWeight: '800' },
++  fallbackTitle: { color: colors.primary, fontSize: 13, fontWeight: '800' },
++  fallbackCopy: { color: colors.text, fontSize: 15, lineHeight: 22 },
+diff --git a/src/ui/components/PlanTechnique.tsx b/src/ui/components/PlanTechnique.tsx
+new file mode 100644
+index 0000000..5bee20d
+--- /dev/null
++++ b/src/ui/components/PlanTechnique.tsx
+@@ -0,0 +1,74 @@
++import { useState } from 'react';
++import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
++import { EQUIPMENT_OPTIONS } from '../../data/equipmentOptions.ts';
++import { hasMovementGuide } from '../../domain/rig/guideAvailability.ts';
++import type { ExercisePrescription } from '../../domain/types.ts';
++import { colors, spacing } from '../theme.ts';
++import { ExerciseGuide } from './ExerciseGuide.tsx';
++import { GlowButton } from './GlowButton.tsx';
++import { Screen } from './Screen.tsx';
++
++function target(item: ExercisePrescription) {
++  return `${item.sets} × ${item.target} ${item.exercise.repType === 'seconds' ? 'SEC' : 'REPS'}`;
++}
++
++// Read-only. No access to session actions, equipment selection or set logging.
++export function PlanTechnique({ item, onBack }: { item: ExercisePrescription; onBack: () => void }) {
++  const { exercise } = item;
++  const gear = exercise.requiredEquipment.map(id => EQUIPMENT_OPTIONS.find(option => option.value === id)?.label ?? id);
++  return <View style={styles.root}>
++    <Screen eyebrow="TECHNIQUE · PREVIEW ONLY" title={exercise.name} subtitle="This preview does not start a workout.">
++      <GlowButton label="BACK TO PLAN" variant="secondary" onPress={onBack} />
++      <Text style={styles.target}>{target(item)} · {item.restSeconds} SEC REST</Text>
++      <Text style={styles.copy}>{gear.join(' + ')}</Text>
++      <ExerciseGuide exercise={exercise} />
++      <Text style={styles.copy}>{exercise.description}</Text>
++      <Text style={styles.notice}>Use a comfortable range. Stop if you feel pain or dizziness.</Text>
++    </Screen>
++  </View>;
++}
++
++export function TechniqueRow({ item, index, onPreview, showReasons = false }: {
++  item: ExercisePrescription; index: number; onPreview: (item: ExercisePrescription) => void; showReasons?: boolean;
++}) {
++  const { exercise } = item;
++  const detail = showReasons && item.selectionReasons?.length
++    ? item.selectionReasons.map(reason => reason.label).join(' · ') : exercise.primaryMuscle.toUpperCase();
++  const action = hasMovementGuide(exercise.id) ? 'VIEW TECHNIQUE' : 'READ STEPS · TEXT ONLY';
++  return <Pressable accessibilityRole="button" accessibilityLabel={`${action} · ${exercise.name} · ${target(item)}`}
++    onPress={() => onPreview(item)} style={styles.row}>
++    <Text style={styles.number}>{String(index + 1).padStart(2, '0')}</Text>
++    <View style={styles.info}>
++      <Text style={styles.name}>{exercise.name}</Text>
++      <Text style={styles.meta}>{detail}</Text>
++      <Text style={styles.action}>{action}</Text>
++    </View>
++    <Text style={styles.count}>{target(item)}</Text>
++  </Pressable>;
++}
++
++// Both lists outside the briefing use one modal, mounting only the selected guide.
++export function PlannedExercises({ items }: { items: readonly ExercisePrescription[] }) {
++  const [selected, setSelected] = useState<ExercisePrescription | null>(null);
++  const close = () => setSelected(null);
++  return <>
++    {items.map((item, i) => <TechniqueRow key={item.exercise.id} item={item} index={i} onPreview={setSelected} />)}
++    {selected && items.includes(selected) ? <Modal visible animationType="none" onRequestClose={close}>
++      <PlanTechnique item={selected} onBack={close} />
++    </Modal> : null}
++  </>;
++}
++
++const styles = StyleSheet.create({
++  root: { flex: 1, backgroundColor: colors.background },
++  copy: { color: colors.text, fontSize: 15, lineHeight: 22 },
++  notice: { color: colors.warning, fontSize: 14, lineHeight: 20 },
++  target: { color: colors.primary, fontSize: 16, fontWeight: '800' },
++  row: { minHeight: 54, paddingVertical: spacing.sm, flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderTopColor: colors.line },
++  number: { width: 28, color: colors.primary, fontSize: 11, fontWeight: '800' },
++  info: { flex: 1, gap: spacing.xs, paddingRight: spacing.sm },
++  name: { color: colors.text, fontSize: 14, fontWeight: '800' },
++  meta: { color: colors.textMuted, fontSize: 11, lineHeight: 15 },
++  action: { color: colors.primary, fontSize: 12, fontWeight: '800' },
++  count: { maxWidth: '35%', color: colors.text, fontSize: 12, fontWeight: '700' },
++});
+diff --git a/src/ui/components/QuestBriefing.tsx b/src/ui/components/QuestBriefing.tsx
+index 583f4bd..7eb9974 100644
+--- a/src/ui/components/QuestBriefing.tsx
++++ b/src/ui/components/QuestBriefing.tsx
+@@ -5 +5 @@ import { SafeAreaView } from 'react-native-safe-area-context';
+-import { hasMovementGuide } from '../../domain/rig/guideAvailability.ts';
++import { PlanTechnique, TechniqueRow } from './PlanTechnique.tsx';
+@@ -7 +7 @@ import { buildQuestRecap, type QuestRecap } from '../../domain/questRecap.ts';
+-import { EQUIPMENT, type UserProfile, type WorkoutHistoryEntry, type WorkoutPlan } from '../../domain/types.ts';
++import { EQUIPMENT, type ExercisePrescription, type UserProfile, type WorkoutHistoryEntry, type WorkoutPlan } from '../../domain/types.ts';
+@@ -43,3 +43,11 @@ function PreviousWork({ recap, exerciseId }: { recap: QuestRecap; exerciseId: st
+-export function QuestBriefing({ visible, plan, profile, history, onAccept, onClose }: QuestBriefingProps) {
+-  if (!plan || plan.kind !== 'training' || !plan.exercises.length) return null;
+-  const recap = visible ? buildQuestRecap(plan, profile, history) : null;
++export function QuestBriefing(props: QuestBriefingProps) {
++  const { visible, plan } = props;
++  if (!visible || !plan || plan.kind !== 'training' || !plan.exercises.length) return null;
++  return <OpenBriefing {...props} plan={plan} />;
++}
++
++function OpenBriefing({ plan, profile, history, onAccept, onClose }: QuestBriefingProps & { plan: WorkoutPlan }) {
++  const [selected, setSelected] = useState<ExercisePrescription | null>(null);
++  const preview = selected && plan.exercises.includes(selected) ? selected : null;
++  const back = () => setSelected(null);
++  const recap = buildQuestRecap(plan, profile, history);
+@@ -54 +62 @@ export function QuestBriefing({ visible, plan, profile, history, onAccept, onClo
+-      onRequestClose={onClose}
++      onRequestClose={preview ? back : onClose}
+@@ -57 +65 @@ export function QuestBriefing({ visible, plan, profile, history, onAccept, onClo
+-      visible={visible}
++      visible
+@@ -59 +67,2 @@ export function QuestBriefing({ visible, plan, profile, history, onAccept, onClo
+-      <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={styles.backdrop}>
++      {preview ? <PlanTechnique item={preview} onBack={back} /> : null}
++      <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={[styles.backdrop, preview && styles.hidden]}>
+@@ -87,9 +96 @@ export function QuestBriefing({ visible, plan, profile, history, onAccept, onClo
+-                  <View style={styles.sequenceRow}>
+-                    <Text style={styles.sequenceIndex}>{`${index + 1}`.padStart(2, '0')}</Text>
+-                    <View style={styles.sequenceCopy}>
+-                      <Text style={styles.sequenceName}>{item.exercise.name}</Text>
+-                      <Text style={styles.sequenceMeta}>{item.selectionReasons?.map((reason) => reason.label).join(' · ') ?? item.exercise.primaryMuscle.toUpperCase()}</Text>
+-                      {!hasMovementGuide(item.exercise.id) ? <Text style={styles.noMotion}>Text only · no motion guide</Text> : null}
+-                    </View>
+-                    <Text style={styles.sequenceTarget}>{item.sets} × {item.target}{item.exercise.repType === 'seconds' ? ' SEC' : ' REPS'}</Text>
+-                  </View>
++                  <TechniqueRow item={item} index={index} onPreview={setSelected} showReasons />
+@@ -114 +115 @@ export function QuestBriefing({ visible, plan, profile, history, onAccept, onClo
+-            <GlowButton label="ACCEPT DIRECTIVE" onPress={onAccept} style={styles.accept} />
++            {!preview ? <GlowButton label="ACCEPT DIRECTIVE" onPress={onAccept} style={styles.accept} /> : null}
+@@ -125,0 +127 @@ const styles = StyleSheet.create({
++  hidden: { display: 'none' },
+@@ -156 +157,0 @@ const styles = StyleSheet.create({
+-  noMotion: { color: colors.warning, fontSize: 12, lineHeight: 17, marginTop: spacing.xs },
+@@ -160,8 +161,2 @@ const styles = StyleSheet.create({
+-  sequenceList: { marginTop: spacing.md, borderTopWidth: 1, borderTopColor: 'rgba(147,164,195,0.14)' },
+-  sequenceRow: { flexDirection: 'row', alignItems: 'center' },
+-  sequence: { minHeight: 56, paddingVertical: spacing.sm, justifyContent: 'center', borderBottomWidth: 1, borderBottomColor: 'rgba(147,164,195,0.1)' },
+-  sequenceIndex: { width: 28, color: colors.primary, fontSize: 9, fontWeight: '900' },
+-  sequenceCopy: { flex: 1, paddingRight: spacing.sm },
+-  sequenceName: { color: colors.text, fontSize: 14, fontWeight: '800' },
+-  sequenceMeta: { color: colors.primary, fontSize: 6, lineHeight: 9, fontWeight: '900', letterSpacing: 0.8, marginTop: 3 },
+-  sequenceTarget: { color: colors.text, fontSize: 13, fontWeight: '800' },
++  sequenceList: { marginTop: spacing.md },
++  sequence: { paddingBottom: spacing.sm },
+diff --git a/src/ui/components/ReplacementDialog.tsx b/src/ui/components/ReplacementDialog.tsx
+new file mode 100644
+index 0000000..8bb064f
+--- /dev/null
++++ b/src/ui/components/ReplacementDialog.tsx
+@@ -0,0 +1,55 @@
++import { useState } from 'react';
++import { Modal, StyleSheet, Text, View } from 'react-native';
++import { EQUIPMENT_OPTIONS } from '../../data/equipmentOptions.ts';
++import type { ReplacementPreview } from '../../domain/workoutLifecycle.ts';
++import { ExerciseGuide } from './ExerciseGuide.tsx';
++import { GlowButton } from './GlowButton.tsx';
++import { Screen } from './Screen.tsx';
++import { colors } from '../theme.ts';
++
++export function ReplacementDialog({ preview, onClose, onConfirm }: {
++  preview: ReplacementPreview;
++  onClose: () => void;
++  onConfirm: (exclude: boolean) => void;
++}) {
++  const [excluding, setExcluding] = useState(false);
++  const { active, alternative } = preview;
++  const original = active.plan.exercises[active.exerciseIndex]!.exercise;
++  const next = alternative?.exercise;
++  const gear = next?.requiredEquipment.map(id => EQUIPMENT_OPTIONS.find(item => item.value === id)?.label ?? id);
++  return <Modal visible animationType="none" onRequestClose={onClose}>
++    <View style={styles.root}>
++      <Screen eyebrow="REPLACE EXERCISE · OFFLINE" title={next?.name ?? 'No matching exercise'}
++        subtitle={`Current exercise: ${original.name}`}>
++        <GlowButton label="KEEP CURRENT EXERCISE" variant="secondary" onPress={onClose} />
++        {alternative && next ? <>
++          <Text style={styles.target}>{alternative.sets} × {alternative.target} {next.repType === 'seconds' ? 'SEC' : 'REPS'} · {alternative.restSeconds} SEC REST</Text>
++          <Text style={styles.body}>{gear?.join(' + ')}</Text>
++          <Text style={styles.body}>{next.primaryMuscle === original.primaryMuscle
++            ? `Same main muscle group (${next.primaryMuscle}).`
++            : `Main focus changes from ${original.primaryMuscle} to ${next.primaryMuscle}.`} Difficulty {original.difficulty} → {next.difficulty}.</Text>
++          {!next.muscleGroups.some(group => original.muscleGroups.includes(group)) ?
++            <Text style={styles.notice}>This movement targets different muscles. It will change the focus of this step.</Text> : null}
++          <ExerciseGuide exercise={next} />
++          <Text style={styles.body}>{next.description}</Text>
++          <Text style={styles.notice}>Only switch if you have the equipment and know how to perform this movement. Unlogged entries for the current exercise will be cleared.</Text>
++          {excluding ? <>
++            <Text style={styles.body}>Replace now and exclude {original.name} from future plans? You can restore excluded exercises in Status.</Text>
++            <GlowButton label="CONFIRM REPLACEMENT AND EXCLUSION" variant="danger" onPress={() => onConfirm(true)} />
++            <GlowButton label="CANCEL EXCLUSION" variant="secondary" onPress={() => setExcluding(false)} />
++          </> : <>
++            <GlowButton label="REPLACE ONCE" onPress={() => onConfirm(false)} />
++            <GlowButton label="REVIEW FUTURE EXCLUSION" variant="secondary" onPress={() => setExcluding(true)} />
++          </>}
++        </> : <Text style={styles.body}>No alternative fits this step with your registered equipment, exclusions and movement limits. Your plan is unchanged. Pause or end the session if you cannot do the current exercise.</Text>}
++      </Screen>
++    </View>
++  </Modal>;
++}
++
++const styles = StyleSheet.create({
++  root: { flex: 1, backgroundColor: colors.background },
++  target: { fontSize: 16, fontWeight: '800', color: colors.primary },
++  body: { fontSize: 15, lineHeight: 22, color: colors.text },
++  notice: { fontSize: 14, lineHeight: 20, color: colors.warning },
++});
+diff --git a/src/ui/components/ReviewEvidencePanels.tsx b/src/ui/components/ReviewEvidencePanels.tsx
+index 7c85c26..89dde36 100644
+--- a/src/ui/components/ReviewEvidencePanels.tsx
++++ b/src/ui/components/ReviewEvidencePanels.tsx
+@@ -8 +8 @@ import { colors, spacing } from '../theme.ts';
+-export function Coverage({ input }: { input: WeeklyReviewInput }) {
++export function Coverage({ input, showBody = true }: { input: WeeklyReviewInput; showBody?: boolean }) {
+@@ -14,2 +14,4 @@ export function Coverage({ input }: { input: WeeklyReviewInput }) {
+-    <Text style={styles.text}>Body measurements: {input.body.statistics.recordCount} records on {c.measurementDays} days.</Text>
+-    {(['weight', 'waist'] as const).map((metric) => <Text key={metric} style={styles.text}>{metric === 'weight' ? 'Weight' : 'Waist'}: {input.body.statistics.metrics[metric].sampleCount} comparable readings · {input.body.statistics.metrics[metric].measuredDays} days · {input.body.statistics.metrics[metric].excludedProtocolCount} different-protocol readings excluded.</Text>)}
++    {showBody ? <>
++      <Text style={styles.text}>Body measurements: {input.body.statistics.recordCount} records on {c.measurementDays} days.</Text>
++      {(['weight', 'waist'] as const).map((metric) => <Text key={metric} style={styles.text}>{metric === 'weight' ? 'Weight' : 'Waist'}: {input.body.statistics.metrics[metric].sampleCount} comparable readings · {input.body.statistics.metrics[metric].measuredDays} days · {input.body.statistics.metrics[metric].excludedProtocolCount} different-protocol readings excluded.</Text>)}
++    </> : null}
+diff --git a/src/ui/components/TechniqueFigure.tsx b/src/ui/components/TechniqueFigure.tsx
+index 4a9b301..12db2a3 100644
+--- a/src/ui/components/TechniqueFigure.tsx
++++ b/src/ui/components/TechniqueFigure.tsx
+@@ -6,0 +7 @@ import { colors, radius } from '../theme.ts';
++import { isStarterGuide, starterView } from '../../domain/rig/starterGuides.ts';
+@@ -16,0 +18,3 @@ export function TechniqueFigure({ id, moving, phase }: {
++  // Allow time to see the transition through hands and knees and the loaded return.
++  const period = id === 'cobra-to-child' ? 8000
++    : ['barbell-rdl', 'barbell-bench-press', 'machine-lat-pulldown'].includes(id) ? 6000 : 4000;
+@@ -25 +29 @@ export function TechniqueFigure({ id, moving, phase }: {
+-        setProgress(((now - start) % 4000) / 4000);
++        setProgress(((now - start) % period) / period);
+@@ -32 +36 @@ export function TechniqueFigure({ id, moving, phase }: {
+-  }, [moving]);
++  }, [moving, period]);
+@@ -34 +38,3 @@ export function TechniqueFigure({ id, moving, phase }: {
+-  const view = isTrainingGuide(id) ? trainingView(id) : id === 'fire-hydrant' ? 'REAR ANGLE' : circular || id === 'wall-slide' ? 'FRONT' : 'SIDE';
++  const view = isStarterGuide(id) ? starterView(id)
++    : isTrainingGuide(id) ? trainingView(id)
++    : id === 'fire-hydrant' ? 'REAR ANGLE' : circular || id === 'wall-slide' ? 'FRONT' : 'SIDE';
+@@ -36,0 +43 @@ export function TechniqueFigure({ id, moving, phase }: {
++  const bar = id === 'machine-lat-pulldown' ? lines.at(-1) : null;
+@@ -45 +52 @@ export function TechniqueFigure({ id, moving, phase }: {
+-      {lines.map(({ from, to, width, tone }, index) => <Line key={index}
++      {(bar ? lines.slice(0, -1) : lines).map(({ from, to, width, tone }, index) => <Line key={index}
+@@ -47,0 +55,2 @@ export function TechniqueFigure({ id, moving, phase }: {
++      {bar ? <Line x1={bar.from.x} y1={bar.from.y} x2={bar.to.x} y2={bar.to.y}
++        strokeWidth={bar.width} strokeLinecap="round" stroke={palette[bar.tone]} /> : null}
+diff --git a/src/ui/screens/ArcProgressReviewScreen.tsx b/src/ui/screens/ArcProgressReviewScreen.tsx
+index 9accee0..8c2520a 100644
+--- a/src/ui/screens/ArcProgressReviewScreen.tsx
++++ b/src/ui/screens/ArcProgressReviewScreen.tsx
+@@ -3 +3,3 @@ import { MachineWorkPanel, MachineWorkPreview } from '../components/MachineWorkP
+-import { prepareArcReview } from '../../domain/arcProgressReview.ts';
++import { EXERCISE_BY_ID } from '../../data/exercises.ts';
++import { ArcSessionPanel } from '../components/ArcSessionPanel.tsx';
++import { arcTrainingWeeks, prepareArcReview } from '../../domain/arcProgressReview.ts';
+@@ -28 +30 @@ export function ArcProgressReviewScreen({ onBack }: { onBack: () => void }) {
+-      return { input, evidence: reviewEvidence(input), revision: reviewRevision(input) };
++      return { input, weeks: arcTrainingWeeks(input), evidence: reviewEvidence(input), revision: reviewRevision(input) };
+@@ -39,0 +42,3 @@ export function ArcProgressReviewScreen({ onBack }: { onBack: () => void }) {
++  const [expandedWeek, setExpandedWeek] = useState<string | null>(null);
++  const [bodyView, setBodyView] = useState<typeof bundle>(null);
++  const showBody = !!bundle && bodyView === bundle;
+@@ -59 +64 @@ export function ArcProgressReviewScreen({ onBack }: { onBack: () => void }) {
+-  const facts = bundle?.input.facts ?? [];
++  const facts = bundle?.input.facts.filter(f => showBody || !/^(arc:)?body:/.test(f.id)) ?? [];
+@@ -65,0 +71,7 @@ export function ArcProgressReviewScreen({ onBack }: { onBack: () => void }) {
++    {selected.kind === 'workout' ? <SystemPanel eyebrow={selected.title} title="Recorded exercises">
++      {bundle.input.exerciseExposures.filter(e => e.workoutId === selected.id).map(e =>
++        <View key={e.id} style={styles.entry}>
++          <Text style={styles.notice}>{EXERCISE_BY_ID.get(e.exerciseId)?.name ?? e.exerciseId}</Text>
++          <Text style={styles.text}>{bundle.evidence.get(e.id)?.detail}</Text>
++        </View>)}
++    </SystemPanel> : null}
+@@ -78 +90 @@ export function ArcProgressReviewScreen({ onBack }: { onBack: () => void }) {
+-      {arcs.length === 0 ? <Text style={styles.text}>Complete your baseline movement checks to start the first arc. Training does not require an AI report.</Text> : arcs.map(arc => <GlowButton key={arc.id} label={`ARC ${arc.cycleNumber} · ${arc.startDateKey}${selectedArc?.id === arc.id ? ' · SELECTED' : ''}`} variant="secondary" onPress={() => { setChosenArc(arc.id); setSelectedEvidence(null); setFactLimit(12); }} />)}
++      {arcs.length === 0 ? <Text style={styles.text}>Complete your baseline movement checks to start the first arc. Training does not require an AI report.</Text> : arcs.map(arc => <GlowButton key={arc.id} label={`ARC ${arc.cycleNumber} · ${arc.startDateKey}${selectedArc?.id === arc.id ? ' · SELECTED' : ''}`} variant="secondary" onPress={() => { setChosenArc(arc.id); setExpandedWeek(null); setBodyView(null); setSelectedEvidence(null); setFactLimit(12); }} />)}
+@@ -80,0 +93,2 @@ export function ArcProgressReviewScreen({ onBack }: { onBack: () => void }) {
++      <ArcSessionPanel weeks={bundle.weeks} adherence={bundle.input.adherence} expanded={expandedWeek}
++        onExpand={setExpandedWeek} onSource={setSelectedEvidence} />
+@@ -82 +96,3 @@ export function ArcProgressReviewScreen({ onBack }: { onBack: () => void }) {
+-      <Coverage input={bundle.input} />
++      <GlowButton label={showBody ? 'HIDE LOCAL BODY MEASUREMENTS' : 'SHOW LOCAL BODY MEASUREMENTS'}
++        variant="secondary" onPress={() => setBodyView(showBody ? null : bundle)} />
++      <Coverage input={bundle.input} showBody={showBody} />
+diff --git a/src/ui/screens/DashboardScreen.tsx b/src/ui/screens/DashboardScreen.tsx
+index e60e9e7..507876f 100644
+--- a/src/ui/screens/DashboardScreen.tsx
++++ b/src/ui/screens/DashboardScreen.tsx
+@@ -0,0 +1 @@
++import { PlannedExercises } from '../components/PlanTechnique.tsx';
+@@ -174,7 +175 @@ export function DashboardScreen({ snapshot, onSaveReturnPlan, onOpenLoadout, onB
+-              {quest.plan.exercises.slice(0, 4).map((item, index) => (
+-                <View key={item.exercise.id} style={styles.exerciseLine}>
+-                  <Text style={styles.exerciseIndex}>{`${index + 1}`.padStart(2, '0')}</Text>
+-                  <Text style={styles.exerciseName}>{item.exercise.name}</Text>
+-                  <Text style={styles.exerciseTarget}>{item.sets} × {item.target}{item.exercise.repType === 'seconds' ? 's' : ''}</Text>
+-                </View>
+-              ))}
++              <PlannedExercises items={quest.plan.exercises.slice(0, 4)} />
+@@ -274,4 +268,0 @@ const styles = StyleSheet.create({
+-  exerciseLine: { minHeight: 37, flexDirection: 'row', alignItems: 'center' },
+-  exerciseIndex: { color: colors.primary, fontSize: 10, fontWeight: '900', width: 30 },
+-  exerciseName: { flex: 1, color: colors.text, fontSize: 13, fontWeight: '700' },
+-  exerciseTarget: { color: colors.textMuted, fontSize: 11, fontWeight: '700' },
+diff --git a/src/ui/screens/QuestsScreen.tsx b/src/ui/screens/QuestsScreen.tsx
+index f401fc7..596b9e3 100644
+--- a/src/ui/screens/QuestsScreen.tsx
++++ b/src/ui/screens/QuestsScreen.tsx
+@@ -0,0 +1 @@
++import { PlannedExercises } from '../components/PlanTechnique.tsx';
+@@ -62,7 +63 @@ export function QuestsScreen({ snapshot, onBeginDaily, onBeginRankTrial, onOpenR
+-        ) : quest?.plan.exercises.map((item, index) => (
+-          <View key={item.exercise.id} style={styles.sequence}>
+-            <Text style={styles.sequenceIndex}>{`${index + 1}`.padStart(2, '0')}</Text>
+-            <View style={styles.sequenceCopy}><Text style={styles.sequenceName}>{item.exercise.name}</Text><Text style={styles.sequenceType}>{item.exercise.primaryMuscle.toUpperCase()}</Text></View>
+-            <Text style={styles.sequenceTarget}>{item.sets} × {item.target}{item.exercise.repType === 'seconds' ? ' SEC' : ''}</Text>
+-          </View>
+-        ))}
++        ) : quest ? <PlannedExercises items={quest.plan.exercises} /> : null}
+@@ -103,6 +97,0 @@ const styles = StyleSheet.create({
+-  sequence: { minHeight: 54, flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderTopColor: 'rgba(147,164,195,0.1)' },
+-  sequenceIndex: { color: colors.primary, fontSize: 10, fontWeight: '900', width: 30 },
+-  sequenceCopy: { flex: 1 },
+-  sequenceName: { color: colors.text, fontSize: 13, fontWeight: '800' },
+-  sequenceType: { color: colors.textDim, fontSize: 8, fontWeight: '800', letterSpacing: 1.2, marginTop: 3 },
+-  sequenceTarget: { color: colors.textMuted, fontSize: 10, fontWeight: '800' },
+diff --git a/src/ui/screens/WorkoutScreen.tsx b/src/ui/screens/WorkoutScreen.tsx
+index 95cef3d..9a40b4d 100644
+--- a/src/ui/screens/WorkoutScreen.tsx
++++ b/src/ui/screens/WorkoutScreen.tsx
+@@ -10 +10,2 @@ import { formatRecordedSet } from '../../domain/setPerformance.ts';
+-import { timerSecondsRemaining, workoutStepKey } from '../../domain/workoutLifecycle.ts';
++import { canReplace, previewReplacement, type ReplacementPreview, timerSecondsRemaining, workoutStepKey } from '../../domain/workoutLifecycle.ts';
++import { ReplacementDialog } from '../components/ReplacementDialog.tsx';
+@@ -20,2 +21,2 @@ interface WorkoutScreenProps {
+-  onReplaceExercise: (permanentlyExclude: boolean) => void;
+-  onCompleteSet: (expectedStep: string, performance: SetPerformance, kind?: SetKind) => void;
++  onReplaceExercise: (preview: ReplacementPreview, permanentlyExclude: boolean) => void;
++  onCompleteSet: (expectedStep: string, performance: SetPerformance, kind?: SetKind) => boolean;
+@@ -36,0 +38 @@ export function WorkoutScreen({ active, profile, history, onReplaceExercise, onC
++  const [preview, setPreview] = useState<ReplacementPreview | null>(null);
+@@ -122,0 +125 @@ export function WorkoutScreen({ active, profile, history, onReplaceExercise, onC
++    if (!onCompleteSet(workoutStepKey(active), logged, kind)) return;
+@@ -129 +131,0 @@ export function WorkoutScreen({ active, profile, history, onReplaceExercise, onC
+-    onCompleteSet(workoutStepKey(active), logged, kind);
+@@ -182,11 +184,2 @@ export function WorkoutScreen({ active, profile, history, onReplaceExercise, onC
+-  const confirmReplacement = () => {
+-    Alert.alert(
+-      'Replace this exercise?',
+-      'The System will select a compatible movement using only your registered equipment.',
+-      [
+-        { text: 'CANCEL', style: 'cancel' },
+-        { text: 'REPLACE ONCE', onPress: () => onReplaceExercise(false) },
+-        { text: 'EXCLUDE', style: 'destructive', onPress: () => onReplaceExercise(true) },
+-      ],
+-    );
+-  };
++  const replaceable = canReplace(active) && timerPhase === 'idle' && !restActive;
++  const reviewing = replaceable && preview?.active === active && preview.profile === profile;
+@@ -207,0 +201,5 @@ export function WorkoutScreen({ active, profile, history, onReplaceExercise, onC
++      {reviewing ? <ReplacementDialog preview={preview} onClose={() => setPreview(null)}
++        onConfirm={exclude => {
++          setPreview(null);
++          onReplaceExercise(preview, exclude);
++        }} /> : null}
+@@ -227 +225 @@ export function WorkoutScreen({ active, profile, history, onReplaceExercise, onC
+-          <ExerciseGuide exercise={prescription.exercise} paused={timerPhase === 'paused'} />
++          <ExerciseGuide exercise={prescription.exercise} paused={reviewing || timerPhase === 'paused'} />
+@@ -243,2 +241,2 @@ export function WorkoutScreen({ active, profile, history, onReplaceExercise, onC
+-        {completedForCurrent === 0 && !(active.warmupSets?.[active.exerciseIndex]?.length) && timerPhase === 'idle' && !restActive ? (
+-          <Pressable accessibilityRole="button" accessibilityLabel="Replace current exercise" onPress={confirmReplacement} style={styles.replaceButton}>
++        {replaceable ? (
++          <Pressable accessibilityRole="button" accessibilityLabel="Replace current exercise" onPress={() => setPreview(previewReplacement(active, profile))} style={styles.replaceButton}>
