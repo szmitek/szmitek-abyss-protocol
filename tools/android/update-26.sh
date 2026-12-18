@@ -29,6 +29,17 @@ prepare_sources() {
   git archive "$candidate" -- "${inputs[@]}" | tar -x -C "$RUNNER_TEMP/source-25"
 }
 
+# This locked RN build targets 17. Use the runner JDK before the first
+# Gradle invocation, without fetching an optional JDK resolver plugin.
+use_hosted_jdk() {
+  local settings=node_modules/@react-native/gradle-plugin/settings.gradle.kts
+  "$JAVA_HOME/bin/javac" -version 2>&1 | grep -Eq '^javac 17([.]|$)'
+  echo "819ba27b5bc1d5db25b8fcb44f0b5361a8946fbba601cd9ca3a8026723719c1e  $settings" | sha256sum -c -
+  sed -i '/^plugins { id("org.gradle.toolchains.foojay-resolver-convention").version("1.0.0") }$/d' "$settings"
+  if grep -qi 'foojay' "$settings"; then return 1; fi
+  echo 'Installed JDK 17 selected for the verified RN build' >&3
+}
+
 if [[ $1 == build ]]; then
   prepare_sources
   echo 'Exact application input trees for 24, 25 and 26 verified' >&3
@@ -46,6 +57,7 @@ if (app.android.package !== process.argv[2] || app.android.versionCode !== Numbe
 JS
     echo "Installing locked build dependencies for $version" >&3
     npm ci --include=dev --ignore-scripts --no-audit --no-fund
+    use_hosted_jdk
     export NODE_ENV=production
     EXPO_OFFLINE=1 node_modules/.bin/expo prebuild --platform android --no-install --template ./node_modules/expo/template.tgz
     cd android
